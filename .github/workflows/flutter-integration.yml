@@ -109,12 +109,12 @@ jobs:
           fi
         shell: bash
       - name: Install JDK Version ${{ inputs.javaJdkVersion }}
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
           distribution: temurin
           java-version: ${{ inputs.javaJdkVersion }}
       - name: Install Flutter-SDK (${{ inputs.flutterSdkChannel }})
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: ${{ inputs.flutterSdkChannel }}
           cache: true
@@ -125,7 +125,7 @@ jobs:
         with:
           withDartTestTools: "false"
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           submodules: ${{ inputs.withSubmodules }}
@@ -177,7 +177,7 @@ jobs:
       - id: test-setup-cache
         name: Restore integration test cache
         if: inputs.integrationTestCacheConfig != '' && fromJSON(inputs.integrationTestSetup)['android'] != ''
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: android-${{ fromJSON(inputs.integrationTestCacheConfig)['key'] }}
           path: ${{ fromJSON(inputs.integrationTestCacheConfig)['path'] }}
@@ -196,11 +196,11 @@ jobs:
         run: ./gradlew app:assembleAndroidTest
         working-directory: ${{ inputs.workingDirectory }}/${{ inputs.integrationTestProject }}/android
       - name: Google Cloud Sign In
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           credentials_json: ${{ secrets.firebaseCredentials }}
       - name: Setup gcloud
-        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
         with:
           project_id: ${{ inputs.firebaseProjectId }}
       - name: Run integration tests
@@ -240,7 +240,7 @@ jobs:
           fi
         shell: bash
       - name: Install Flutter-SDK (${{ inputs.flutterSdkChannel }})
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: ${{ inputs.flutterSdkChannel }}
           cache: true
@@ -253,7 +253,7 @@ jobs:
         with:
           withDartTestTools: "false"
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           submodules: ${{ inputs.withSubmodules }}
@@ -305,7 +305,7 @@ jobs:
       - id: test-setup-cache
         name: Restore integration test cache
         if: inputs.integrationTestCacheConfig != '' && fromJSON(inputs.integrationTestSetup)['ios'] != ''
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: ios-${{ fromJSON(inputs.integrationTestCacheConfig)['key'] }}
           path: ${{ fromJSON(inputs.integrationTestCacheConfig)['path'] }}
@@ -318,7 +318,7 @@ jobs:
         run: ${{ fromJSON(inputs.integrationTestSetup)['ios'] }}
         working-directory: ${{ inputs.workingDirectory }}
       - name: Install Signing Identity
-        uses: apple-actions/import-codesign-certs@288b8ec97b82c66b6f2a6baaf7acc8dfbcbe331c
+        uses: apple-actions/import-codesign-certs@288b8ec97b82c66b6f2a6baaf7acc8dfbcbe331c # v7.2.0
         with:
           p12-file-base64: ${{ secrets.signingIdentity }}
           p12-password: ${{ secrets.signingIdentityPassphrase }}
@@ -331,11 +331,11 @@ jobs:
           echo -n '${{ secrets.provisioningProfile }}' | base64 --decode > "$new_dir/app.mobileprovision"
           ln -s "$new_dir/app.mobileprovision" "$old_dir/app.mobileprovision"
       - name: Google Cloud Sign In
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           credentials_json: ${{ secrets.firebaseCredentials }}
       - name: Setup gcloud
-        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
         with:
           project_id: ${{ inputs.firebaseProjectId }}
       - name: Select FTL-supported Xcode
@@ -385,7 +385,7 @@ jobs:
     steps:
       - name: Install Flutter-SDK (${{ inputs.flutterSdkChannel }})
         if: (inputs.enabledPlatforms == '[]' || contains(fromJSON(inputs.enabledPlatforms), matrix.platform))
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: ${{ inputs.flutterSdkChannel }}
           cache: true
@@ -408,7 +408,7 @@ jobs:
           withDartTestTools: "false"
       - name: Checkout repository
         if: (inputs.enabledPlatforms == '[]' || contains(fromJSON(inputs.enabledPlatforms), matrix.platform))
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           submodules: ${{ inputs.withSubmodules }}
@@ -463,7 +463,7 @@ jobs:
       - id: test-setup-cache
         name: Restore integration test cache
         if: (inputs.enabledPlatforms == '[]' || contains(fromJSON(inputs.enabledPlatforms), matrix.platform)) && inputs.integrationTestCacheConfig != '' && fromJSON(inputs.integrationTestSetup)[matrix.platform] != ''
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: ${{ matrix.platform }}-${{ fromJSON(inputs.integrationTestCacheConfig)['key'] }}
           path: ${{ fromJSON(inputs.integrationTestCacheConfig)['path'] }}
@@ -486,7 +486,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Install Flutter-SDK (${{ inputs.flutterSdkChannel }})
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: ${{ inputs.flutterSdkChannel }}
           cache: true
@@ -497,7 +497,7 @@ jobs:
         with:
           withDartTestTools: "false"
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           submodules: ${{ inputs.withSubmodules }}
@@ -549,7 +549,7 @@ jobs:
       - id: test-setup-cache
         name: Restore integration test cache
         if: inputs.integrationTestCacheConfig != '' && fromJSON(inputs.integrationTestSetup)['web'] != ''
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: web-${{ fromJSON(inputs.integrationTestCacheConfig)['key'] }}
           path: ${{ fromJSON(inputs.integrationTestCacheConfig)['path'] }}

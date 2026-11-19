@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Install Flutter-SDK (${{ inputs.flutterSdkChannel }})
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: ${{ inputs.flutterSdkChannel }}
           cache: true
@@ -30,7 +30,7 @@ jobs:
         with:
           withDartTestTools: "true"
       - name: Checkout Skycoder42/dart_test_tools
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           path: dart_test_tools
@@ -38,7 +38,7 @@ jobs:
           ref: main
           sparse-checkout: tool/renovate
       - name: Install Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: dart_test_tools/tool/renovate/package.json
           cache: npm
@@ -47,14 +47,14 @@ jobs:
         run: npm ci --omit=dev --no-audit --no-fund
         working-directory: dart_test_tools/tool/renovate
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           path: repo
       - name: Write Renovate global config
         run: renovate-config --repository 'repo' --output '${{ runner.temp }}/renovate-config.json'
       - name: Restore Renovate repository cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/renovate/cache/renovate/repository
           key: renovate-cache-${{ github.run_id }}-${{ github.run_attempt }}
@@ -72,7 +72,7 @@ jobs:
         working-directory: dart_test_tools/tool/renovate
       - name: Save Renovate repository cache
         if: always()
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/renovate/cache/renovate/repository
           key: renovate-cache-${{ github.run_id }}-${{ github.run_attempt }}

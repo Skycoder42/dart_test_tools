@@ -1,4 +1,4 @@
-import 'package:dart_test_tools/src/tools/github.dart';
+import 'dart:io';
 
 abstract class Tools._() {
   /// https://github.com/actions/checkout/releases
@@ -79,66 +79,93 @@ abstract class Tools._() {
   /// https://github.com/benc-uk/workflow-dispatch/releases
   static late final String bencUkWorkflowDispatch;
 
-  // Keys are the action spec strings read by tool/ci_update_actions.dart.
+  /// Keys are action paths without a ref. Their pins are read from [pinsFile].
   static final toolSpecs = <String, void Function(String)>{
-    'actions/checkout@v7': (t) => actionsCheckout = t,
-    'actions/upload-artifact@v7': (t) => actionsUploadArtifact = t,
-    'actions/download-artifact@v8': (t) => actionsDownloadArtifact = t,
-    'actions/cache@v6': (t) => actionsCache = t,
-    'actions/cache/restore@v6': (t) => actionsCacheRestore = t,
-    'actions/cache/save@v6': (t) => actionsCacheSave = t,
-    'actions/setup-java@v6': (t) => actionsSetupJava = t,
-    'dart-lang/setup-dart@v1': (t) => dartLangSetupDart = t,
-    'docker/setup-qemu-action@v4': (t) => dockerSetupQemuAction = t,
-    'docker/setup-buildx-action@v4': (t) => dockerSetupBuildxAction = t,
-    'docker/login-action@v4': (t) => dockerLoginAction = t,
-    'docker/build-push-action@v7': (t) => dockerBuildAndPushAction = t,
-    'subosito/flutter-action@v2': (t) => subositoFlutterAction = t,
-    'softprops/action-gh-release@v3': (t) => softpropsActionGhRelease = t,
-    'VeryGoodOpenSource/very_good_coverage@v3': (t) =>
+    'actions/checkout': (t) => actionsCheckout = t,
+    'actions/upload-artifact': (t) => actionsUploadArtifact = t,
+    'actions/download-artifact': (t) => actionsDownloadArtifact = t,
+    'actions/cache': (t) => actionsCache = t,
+    'actions/cache/restore': (t) => actionsCacheRestore = t,
+    'actions/cache/save': (t) => actionsCacheSave = t,
+    'actions/setup-java': (t) => actionsSetupJava = t,
+    'dart-lang/setup-dart': (t) => dartLangSetupDart = t,
+    'docker/setup-qemu-action': (t) => dockerSetupQemuAction = t,
+    'docker/setup-buildx-action': (t) => dockerSetupBuildxAction = t,
+    'docker/login-action': (t) => dockerLoginAction = t,
+    'docker/build-push-action': (t) => dockerBuildAndPushAction = t,
+    'subosito/flutter-action': (t) => subositoFlutterAction = t,
+    'softprops/action-gh-release': (t) => softpropsActionGhRelease = t,
+    'VeryGoodOpenSource/very_good_coverage': (t) =>
         veryGoodOpenSourceVeryGoodCoverage = t,
-    'lpenz/ghaction-packagecloud@v0.6.0': (t) => lpenzGhactionPackagecloud = t,
-    'flatpak/flatpak-github-actions/flatpak-builder@v6': (t) =>
+    'lpenz/ghaction-packagecloud': (t) => lpenzGhactionPackagecloud = t,
+    'flatpak/flatpak-github-actions/flatpak-builder': (t) =>
         flatpakFlatpakGithubActionsFlatpakBuilder = t,
-    'stefanzweifel/git-auto-commit-action@v7': (t) =>
+    'stefanzweifel/git-auto-commit-action': (t) =>
         stefanzweifelGitAutoCommitAction = t,
-    'actions/setup-node@v7': (t) => actionsSetupNode = t,
-    'microsoft/setup-msstore-cli@v1': (t) => microsoftSetupMsstoreCli = t,
-    'apple-actions/import-codesign-certs@v7': (t) =>
+    'actions/setup-node': (t) => actionsSetupNode = t,
+    'microsoft/setup-msstore-cli': (t) => microsoftSetupMsstoreCli = t,
+    'apple-actions/import-codesign-certs': (t) =>
         appleActionsImportCodesignCerts = t,
-    'google-github-actions/auth@v3': (t) => googleGithubActionsAuth = t,
-    'google-github-actions/setup-gcloud@v3': (t) =>
+    'google-github-actions/auth': (t) => googleGithubActionsAuth = t,
+    'google-github-actions/setup-gcloud': (t) =>
         googleGithubActionsSetupGcloud = t,
-    'peter-evans/create-pull-request@v8': (t) =>
-        peterEvansCreatePullRequest = t,
-    'thollander/actions-comment-pull-request@v3': (t) =>
+    'peter-evans/create-pull-request': (t) => peterEvansCreatePullRequest = t,
+    'thollander/actions-comment-pull-request': (t) =>
         thollanderActionsCommentPullRequest = t,
-    'benc-uk/workflow-dispatch@v1': (t) => bencUkWorkflowDispatch = t,
+    'benc-uk/workflow-dispatch': (t) => bencUkWorkflowDispatch = t,
   };
 
-  static Future<void> setup() => Future.wait([
-    for (final entry in toolSpecs.entries)
-      _resolve(entry.key).then(entry.value),
-  ]);
+  /// The hand-written workflow holding the pins (`<path>@<sha> # <version>`).
+  /// It is maintained by dependabot.
+  static const pinsFile = '.github/workflows/action-pins.yml';
 
-  static Future<String> _resolve(String tool) async {
-    final atIndex = tool.lastIndexOf('@');
-    final ref = tool.substring(atIndex + 1);
-    final actionPath = tool.substring(0, atIndex);
-    final repoParts = actionPath.split('/');
-    final repo = '${repoParts[0]}/${repoParts[1]}';
+  static final _pinLine = RegExp(
+    r'^\s*-?\s*uses:\s*(?<path>[^@\s]+)@(?<sha>[0-9a-f]{40}) # (?<version>\S+)\s*$',
+  );
 
-    final lines = await Github.execLines('git', [
-      'ls-remote',
-      'https://github.com/$repo.git',
-      'refs/tags/$ref',
-      'refs/tags/$ref^{}',
-    ]).toList();
+  static final _usesLine = RegExp(
+    r'^(\s*(?:- )?uses: )([^@\s]+@[0-9a-f]{40})$',
+    multiLine: true,
+  );
 
-    final line = lines.lastWhere(
-      (l) => l.contains('^{}'),
-      orElse: () => lines.first,
-    );
-    return '$actionPath@${line.split('\t').first}';
+  static final _versions = <String, String>{};
+
+  static Future<void> setup() async {
+    final lines = await File(pinsFile).readAsLines();
+    final pins = <String, ({String sha, String version})>{};
+    for (final line in lines) {
+      final match = _pinLine.firstMatch(line);
+      if (match == null) {
+        continue;
+      }
+      pins[match.namedGroup('path')!] = (
+        sha: match.namedGroup('sha')!,
+        version: match.namedGroup('version')!,
+      );
+    }
+
+    final missing = toolSpecs.keys.where((k) => !pins.containsKey(k));
+    final unknown = pins.keys.where((k) => !toolSpecs.containsKey(k));
+    if (missing.isNotEmpty || unknown.isNotEmpty) {
+      throw StateError(
+        'Action pins in $pinsFile do not match Tools.toolSpecs. '
+        'Missing pins: ${missing.join(', ')}. '
+        'Unknown pins: ${unknown.join(', ')}.',
+      );
+    }
+
+    for (final MapEntry(key: path, value: setter) in toolSpecs.entries) {
+      final pin = pins[path]!;
+      final ref = '$path@${pin.sha}';
+      _versions[ref] = pin.version;
+      setter(ref);
+    }
   }
+
+  /// Appends ` # <version>` to every `uses: <path>@<sha>` line of a known pin.
+  static String annotate(String yaml) => yaml.replaceAllMapped(_usesLine, (m) {
+    final [prefix, ref] = (m as RegExpMatch).groups([1, 2]);
+    final version = _versions[ref];
+    return version == null ? m[0]! : '$prefix$ref # $version';
+  });
 }

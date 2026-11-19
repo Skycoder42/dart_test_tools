@@ -78,12 +78,12 @@ jobs:
     steps:
       - name: Install Dart-SDK (${{ inputs.dartSdkVersion }})
         if: '!inputs.flutter'
-        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b
+        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
         with:
           sdk: ${{ inputs.dartSdkVersion }}
       - name: Install Flutter-SDK (${{ inputs.flutterSdkChannel }})
         if: inputs.flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: ${{ inputs.flutterSdkChannel }}
           cache: true
@@ -113,7 +113,7 @@ jobs:
         with:
           withDartTestTools: "false"
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           submodules: ${{ inputs.withSubmodules }}
@@ -164,7 +164,7 @@ jobs:
         shell: bash
       - name: Download additional artifacts
         if: inputs.extraArtifacts != ''
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ fromJSON(inputs.extraArtifacts)['name'] }}
           path: ${{ fromJSON(inputs.extraArtifacts)['path'] }}

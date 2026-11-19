@@ -21,7 +21,7 @@ jobs:
       - name: Install pacman dependencies
         run: pacman -Syu --noconfirm git openssh go-yq pacman-contrib namcap unzip base-devel
       - name: Install Dart-SDK (${{ inputs.dartSdkVersion }})
-        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b
+        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
         with:
           sdk: ${{ inputs.dartSdkVersion }}
       - name: Install tools
@@ -34,7 +34,7 @@ jobs:
           useradd -m build
           echo 'build ALL=(ALL:ALL) NOPASSWD: ALL' >> /etc/sudoers
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           path: src

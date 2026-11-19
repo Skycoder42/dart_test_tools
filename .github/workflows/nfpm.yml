@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Install Dart-SDK (${{ inputs.dartSdkVersion }})
-        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b
+        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
         with:
           sdk: ${{ inputs.dartSdkVersion }}
       - name: Install nfpm
@@ -61,7 +61,7 @@ jobs:
         with:
           withDartTestTools: "true"
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - id: resolve-artifact-prefix
@@ -71,7 +71,7 @@ jobs:
         working-directory: ${{ inputs.workingDirectory }}
         shell: bash
       - name: Download bundle artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ inputs.artifactPrefix || steps.resolve-artifact-prefix.outputs.prefix }}-cli-linux
           path: ${{ runner.temp }}/bundle-archive
@@ -83,7 +83,7 @@ jobs:
         shell: bash
       - name: Download additional artifacts
         if: inputs.additionalArtifacts != ''
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: ${{ inputs.additionalArtifacts }}
           path: ${{ inputs.workingDirectory }}/${{ inputs.additionalArtifactsPath }}
@@ -103,7 +103,7 @@ jobs:
           nfpm package -f "$RUNNER_TEMP/nfpm/nfpm.yaml" -p '${{ inputs.packageType }}' -t "$RUNNER_TEMP/out"
         shell: bash
       - name: Upload artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ inputs.artifactPrefix || steps.resolve-artifact-prefix.outputs.prefix }}-${{ inputs.packageType }}-linux
           path: ${{ runner.temp }}/out/*

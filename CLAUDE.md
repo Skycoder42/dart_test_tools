@@ -19,4 +19,9 @@
   the Dart sources under `tool/ci_gen/`. Never edit the `.yml` files directly — they
   will be overwritten. Make changes in the corresponding `tool/ci_gen/**` source, then
   regenerate with `dart run tool/ci_gen.dart`.
+- The action pins used by `ci_gen` live in `.github/workflows/action-pins.yml`
+  (hand-written, maintained by Dependabot, as `<action>@<sha> # vX.Y.Z`). `ci_gen`
+  reads them offline and appends the version comment to every generated `uses:`
+  line. To use a new action, add its pin there **and** register it in
+  `Tools.toolSpecs` (`tool/ci_gen/common/tools.dart`); both must match exactly.
 - Similarly, linter configs are generated via `tool/linter_gen.dart`.

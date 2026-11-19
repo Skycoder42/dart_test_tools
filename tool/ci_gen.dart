@@ -93,16 +93,16 @@ Future<int> _writeToFile(File file, dynamic content) async {
 
   final writer = _createYamlWriter();
 
-  final sink = file.openWrite();
   final yqProc = await Process.start('yq', const ['e', '-P'], runInShell: true);
   final errFuture = yqProc.stderr.listen(stderr.add).asFuture<void>();
-  final outFuture = yqProc.stdout.pipe(sink);
+  final outFuture = utf8.decodeStream(yqProc.stdout);
 
   await Stream.value(writer.write(content))
       .transform(utf8.encoder)
       .pipe(yqProc.stdin);
 
-  await Future.wait([outFuture, errFuture]);
+  final (output, _) = await (outFuture, errFuture).wait;
+  await file.writeAsString(Tools.annotate(output));
 
   return await yqProc.exitCode;
 }
