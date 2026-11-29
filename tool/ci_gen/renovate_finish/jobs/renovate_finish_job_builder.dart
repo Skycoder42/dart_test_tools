@@ -48,6 +48,8 @@ class const RenovateFinishJobBuilder({
         'contents': 'write',
         'pull-requests': 'write',
         'actions': 'write',
+        'checks': 'read',
+        'statuses': 'read',
       },
       steps: [...RenovateFinishBuilder(config: config).build()],
     );

@@ -125,17 +125,25 @@ These steps also migrate a repository that used the former `auto-update.yml` wor
          contents: write
          pull-requests: write
          actions: write
+         checks: read
+         statuses: read
        with:
          needs: ${{ toJSON(needs) }}
    ```
 
    The job only acts on pull requests opened by Renovate, and on GitHub Actions updates
-   opened by Dependabot. On green CI it merges the
-   pull request (`mergeMethod`, default `squash`), but only the commit whose CI run was
-   approved. Then it dispatches the CI workflow on the default branch: a merge made with
-   `GITHUB_TOKEN` triggers no `push` run, so without the dispatch nothing would be
-   released. Set `dispatchWorkflow` to dispatch a different workflow. On red CI, or when
-   the merge fails, it comments on the pull request and mentions the repository owner.
+   opened by Dependabot. On green CI it also checks the merge status of the pull
+   request: all other checks of the head commit (commit statuses like
+   `renovate/stability-days`, other workflows or apps) must succeed, and the pull
+   request must not be a draft, have conflicts, be behind its base or have requested
+   changes. Checks that are still pending block the merge, a pending review request is
+   ignored. Only then it merges the pull request (`mergeMethod`, default `squash`), but
+   only the commit whose CI run was approved. Then it dispatches the CI workflow on the
+   default branch: a merge made with `GITHUB_TOKEN` triggers no `push` run, so without
+   the dispatch nothing would be released. Set `dispatchWorkflow` to dispatch a
+   different workflow. On red CI, when the pull request is not ready to be merged, or
+   when the merge fails, it comments on the pull request, mentions the repository owner
+   and lists the reasons.
 5. Replace `.github/dependabot.yml`, so that Dependabot only updates GitHub Actions
    (`pub` is Renovate's job; security alerts stay with Dependabot in the repository
    settings):

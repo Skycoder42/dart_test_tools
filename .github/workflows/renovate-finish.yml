@@ -23,6 +23,8 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
+      checks: read
+      statuses: read
     runs-on: ubuntu-latest
     steps:
       - id: check
@@ -31,16 +33,79 @@ jobs:
           NEEDS: ${{ inputs.needs }}
         run: |
           set -euo pipefail
-          if jq -e 'length > 0 and all(.[]; .result == "success" or .result == "skipped")' <<< "$NEEDS" > /dev/null; then
+          reasons=$(jq -r '
+            if length == 0 then
+              "No CI jobs were passed via needs"
+            else
+              to_entries[]
+              | select(.value.result != "success" and .value.result != "skipped")
+              | "Job \(.key) did not succeed: \(.value.result)"
+            end' <<< "$NEEDS")
+          if [ -z "$reasons" ]; then
             succeeded=true
           else
             succeeded=false
-            jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | "::error::Job \(.key) did not succeed: \(.value.result)"' <<< "$NEEDS"
+            sed 's/^/::error::/' <<< "$reasons"
           fi
           echo "succeeded=$succeeded" >> $GITHUB_OUTPUT
+          echo "reasons<<EOF" >> $GITHUB_OUTPUT
+          echo "$reasons" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+      - id: status
+        name: Check merge status
+        if: steps.check.outputs.succeeded == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          failed=()
+
+          pr=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" \
+            --json headRefOid,isDraft,mergeable,mergeStateStatus,reviewDecision)
+          head=$(jq -r .headRefOid <<< "$pr")
+          if [ "$head" != "$HEAD_SHA" ]; then
+            failed+=("The head of the pull request moved to $head")
+          fi
+          if [ "$(jq -r .isDraft <<< "$pr")" = true ]; then
+            failed+=("The pull request is a draft")
+          fi
+          case "$(jq -r .mergeable <<< "$pr")" in
+            MERGEABLE) ;;
+            CONFLICTING) failed+=("The pull request has merge conflicts") ;;
+            *) failed+=("GitHub has not yet determined whether the pull request has merge conflicts") ;;
+          esac
+          if [ "$(jq -r .mergeStateStatus <<< "$pr")" = BEHIND ]; then
+            failed+=("The branch is out of date with its base branch")
+          fi
+          if [ "$(jq -r .reviewDecision <<< "$pr")" = CHANGES_REQUESTED ]; then
+            failed+=("Changes were requested in a review")
+          fi
+
+          checks=$(gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --json name,bucket,link)
+          while IFS=$'\t' read -r bucket name; do
+            case "$bucket" in
+              pass|skipping) ;;
+              *) failed+=("Check $name did not succeed: $bucket") ;;
+            esac
+          done < <(jq -r --arg own_run "/actions/runs/$GITHUB_RUN_ID/" \
+            '[.[] | select(.link | contains($own_run) | not) | [.bucket, .name]] | unique[] | @tsv' \
+            <<< "$checks")
+
+          if [ "${#failed[@]}" -gt 0 ]; then
+            printf '::error::%s\n' "${failed[@]}"
+            ready=false
+          else
+            ready=true
+          fi
+          echo "ready=$ready" >> $GITHUB_OUTPUT
+          echo "reasons<<EOF" >> $GITHUB_OUTPUT
+          printf '%s\n' "${failed[@]}" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
       - id: merge
         name: Merge pull request
-        if: steps.check.outputs.succeeded == 'true'
+        if: steps.check.outputs.succeeded == 'true' && steps.status.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -78,18 +143,30 @@ jobs:
           done
           [ "$failed" = false ]
       - name: Notify reviewer
-        if: always() && (steps.check.outputs.succeeded != 'true' || steps.merge.outcome == 'failure')
+        if: always() && (steps.check.outputs.succeeded != 'true' || steps.status.outputs.ready != 'true' || steps.merge.outcome == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          SUCCEEDED: ${{ steps.check.outputs.succeeded }}
+          CHECK_REASONS: ${{ steps.check.outputs.reasons }}
+          STATUS_REASONS: ${{ steps.status.outputs.reasons }}
+          MERGE_OUTCOME: ${{ steps.merge.outcome }}
           REVIEWER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
-          if [ "$SUCCEEDED" = true ]; then
-            what="The automatic merge failed"
-          else
-            what="CI failed"
+          reasons=()
+          while IFS= read -r reason; do
+            if [ -n "$reason" ]; then
+              reasons+=("$reason")
+            fi
+          done <<< "$CHECK_REASONS"$'\n'"$STATUS_REASONS"
+          if [ "$MERGE_OUTCOME" = failure ]; then
+            reasons+=("Merging the pull request failed")
           fi
-          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" \
-            --body "@$REVIEWER $what: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ "${#reasons[@]}" -eq 0 ]; then
+            reasons+=("A step of the finish job failed unexpectedly")
+          fi
+          body="@$REVIEWER The automatic merge failed. Reasons:
+          $(printf -- '- %s\n' "${reasons[@]}")
+
+          Check out $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID for more details."
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body"

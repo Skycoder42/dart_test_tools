@@ -17,6 +17,10 @@ class const RenovateFinishBuilder({required final RenovateFinishConfig config})
     implements StepBuilder {
   static const _checkStepId = StepId('check');
   static final _succeededOutput = _checkStepId.output('succeeded');
+  static final _checkReasonsOutput = _checkStepId.output('reasons');
+  static const _statusStepId = StepId('status');
+  static final _readyOutput = _statusStepId.output('ready');
+  static final _statusReasonsOutput = _statusStepId.output('reasons');
   static const _mergeStepId = StepId('merge');
 
   static const _pullRequest = Expression('github.event.pull_request');
@@ -27,10 +31,14 @@ class const RenovateFinishBuilder({required final RenovateFinishConfig config})
     'GH_TOKEN': Github.token.toString(),
     'PR': _pullRequest.property('number').toString(),
   };
+  static final _headShaEnv = {
+    'HEAD_SHA': _pullRequest.property('head').property('sha').toString(),
+  };
 
   @override
   Iterable<Step> build() sync* {
     final succeeded = _succeededOutput.expression.eq(const .literal('true'));
+    final ready = _readyOutput.expression.eq(const .literal('true'));
     final mergeFailed = _mergeOutcome.eq(const .literal('failure'));
 
     // Allowlist instead of denylist: a needed job may also end up as e.g.
@@ -42,16 +50,87 @@ class const RenovateFinishBuilder({required final RenovateFinishConfig config})
       name: 'Check CI results',
       env: Env({'NEEDS': config.needs.toString()}),
       run:
-          '''
+          r'''
 set -euo pipefail
-if jq -e 'length > 0 and all(.[]; .result == "success" or .result == "skipped")' <<< "\$NEEDS" > /dev/null; then
+reasons=$(jq -r '
+  if length == 0 then
+    "No CI jobs were passed via needs"
+  else
+    to_entries[]
+    | select(.value.result != "success" and .value.result != "skipped")
+    | "Job \(.key) did not succeed: \(.value.result)"
+  end' <<< "$NEEDS")
+if [ -z "$reasons" ]; then
   succeeded=true
 else
   succeeded=false
-  jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | "::error::Job \\(.key) did not succeed: \\(.value.result)"' <<< "\$NEEDS"
+  sed 's/^/::error::/' <<< "$reasons"
 fi
-${_succeededOutput.bashSetter(r'$succeeded')}
-''',
+'''
+          '${_succeededOutput.bashSetter(r'$succeeded')}\n'
+          '${_checkReasonsOutput.bashSetterMultiLine(r'$reasons')}',
+    );
+
+    // The needs context only covers the jobs of the calling workflow. Other
+    // checks of the head commit (commit statuses like renovate/stability-days,
+    // checks of other workflows or apps) and the merge state of the pull
+    // request are checked here. Anything not yet finished blocks the merge.
+    //
+    // mergeStateStatus is only used for BEHIND: BLOCKED and UNSTABLE are also
+    // caused by the still running checks of this very workflow run, and
+    // BLOCKED by a requested review. Reviews are requested only to notify the
+    // reviewer, so a pending review is ignored - only requested changes block
+    // the merge.
+    yield Step.run(
+      id: _statusStepId,
+      name: 'Check merge status',
+      ifExpression: succeeded,
+      env: Env({..._ghEnv, ..._headShaEnv}),
+      run:
+          r'''
+set -euo pipefail
+failed=()
+
+pr=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" \
+  --json headRefOid,isDraft,mergeable,mergeStateStatus,reviewDecision)
+head=$(jq -r .headRefOid <<< "$pr")
+if [ "$head" != "$HEAD_SHA" ]; then
+  failed+=("The head of the pull request moved to $head")
+fi
+if [ "$(jq -r .isDraft <<< "$pr")" = true ]; then
+  failed+=("The pull request is a draft")
+fi
+case "$(jq -r .mergeable <<< "$pr")" in
+  MERGEABLE) ;;
+  CONFLICTING) failed+=("The pull request has merge conflicts") ;;
+  *) failed+=("GitHub has not yet determined whether the pull request has merge conflicts") ;;
+esac
+if [ "$(jq -r .mergeStateStatus <<< "$pr")" = BEHIND ]; then
+  failed+=("The branch is out of date with its base branch")
+fi
+if [ "$(jq -r .reviewDecision <<< "$pr")" = CHANGES_REQUESTED ]; then
+  failed+=("Changes were requested in a review")
+fi
+
+checks=$(gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --json name,bucket,link)
+while IFS=$'\t' read -r bucket name; do
+  case "$bucket" in
+    pass|skipping) ;;
+    *) failed+=("Check $name did not succeed: $bucket") ;;
+  esac
+done < <(jq -r --arg own_run "/actions/runs/$GITHUB_RUN_ID/" \
+  '[.[] | select(.link | contains($own_run) | not) | [.bucket, .name]] | unique[] | @tsv' \
+  <<< "$checks")
+
+if [ "${#failed[@]}" -gt 0 ]; then
+  printf '::error::%s\n' "${failed[@]}"
+  ready=false
+else
+  ready=true
+fi
+'''
+          '${_readyOutput.bashSetter(r'$ready')}\n'
+          '${_statusReasonsOutput.bashSetterMultiLine(r'''printf '%s\n' "${failed[@]}"''', isCommand: true)}',
     );
 
     // Pinning the head SHA merges only the commit whose CI run was approved.
@@ -59,10 +138,10 @@ ${_succeededOutput.bashSetter(r'$succeeded')}
     yield Step.run(
       id: _mergeStepId,
       name: 'Merge pull request',
-      ifExpression: succeeded,
+      ifExpression: succeeded & ready,
       env: Env({
         ..._ghEnv,
-        'HEAD_SHA': _pullRequest.property('head').property('sha').toString(),
+        ..._headShaEnv,
         'MERGE_METHOD': config.mergeMethod.toString(),
       }),
       run:
@@ -116,22 +195,36 @@ done
       name: 'Notify reviewer',
       ifExpression:
           Functions.always &
-          (_succeededOutput.expression.ne(const .literal('true')) | mergeFailed)
+          (_succeededOutput.expression.ne(const .literal('true')) |
+                  _readyOutput.expression.ne(const .literal('true')) |
+                  mergeFailed)
               .parenthesized,
       env: Env({
         ..._ghEnv,
-        'SUCCEEDED': _succeededOutput.expression.toString(),
+        'CHECK_REASONS': _checkReasonsOutput.expression.toString(),
+        'STATUS_REASONS': _statusReasonsOutput.expression.toString(),
+        'MERGE_OUTCOME': _mergeOutcome.toString(),
         'REVIEWER': Github.repositoryOwner.toString(),
       }),
       run: r'''
 set -euo pipefail
-if [ "$SUCCEEDED" = true ]; then
-  what="The automatic merge failed"
-else
-  what="CI failed"
+reasons=()
+while IFS= read -r reason; do
+  if [ -n "$reason" ]; then
+    reasons+=("$reason")
+  fi
+done <<< "$CHECK_REASONS"$'\n'"$STATUS_REASONS"
+if [ "$MERGE_OUTCOME" = failure ]; then
+  reasons+=("Merging the pull request failed")
 fi
-gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" \
-  --body "@$REVIEWER $what: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+if [ "${#reasons[@]}" -eq 0 ]; then
+  reasons+=("A step of the finish job failed unexpectedly")
+fi
+body="@$REVIEWER The automatic merge failed. Reasons:
+$(printf -- '- %s\n' "${reasons[@]}")
+
+Check out $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID for more details."
+gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body"
 ''',
     );
   }
