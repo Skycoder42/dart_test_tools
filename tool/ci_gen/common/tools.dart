@@ -70,12 +70,6 @@ abstract class Tools._() {
   /// https://github.com/google-github-actions/setup-gcloud/releases
   static late final String googleGithubActionsSetupGcloud;
 
-  /// https://github.com/peter-evans/create-pull-request/releases
-  static late final String peterEvansCreatePullRequest;
-
-  /// https://github.com/thollander/actions-comment-pull-request/releases
-  static late final String thollanderActionsCommentPullRequest;
-
   /// https://github.com/benc-uk/workflow-dispatch/releases
   static late final String bencUkWorkflowDispatch;
 
@@ -109,9 +103,6 @@ abstract class Tools._() {
     'google-github-actions/auth': (t) => googleGithubActionsAuth = t,
     'google-github-actions/setup-gcloud': (t) =>
         googleGithubActionsSetupGcloud = t,
-    'peter-evans/create-pull-request': (t) => peterEvansCreatePullRequest = t,
-    'thollander/actions-comment-pull-request': (t) =>
-        thollanderActionsCommentPullRequest = t,
     'benc-uk/workflow-dispatch': (t) => bencUkWorkflowDispatch = t,
   };
 

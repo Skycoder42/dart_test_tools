@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:yaml_writer/yaml_writer.dart';
 
 import 'ci_gen/aur/aur_workflow.dart';
-import 'ci_gen/common/actions/create_validated_pr_action_builder.dart';
 import 'ci_gen/common/actions/install_tools_action_builder.dart';
 import 'ci_gen/common/api/action_builder.dart';
 import 'ci_gen/common/api/workflow_builder.dart';
@@ -31,15 +30,11 @@ import 'ci_gen/publish/publish_workflow.dart';
 import 'ci_gen/release/release_workflow.dart';
 import 'ci_gen/renovate/renovate_workflow.dart';
 import 'ci_gen/renovate_finish/renovate_finish_workflow.dart';
-import 'ci_gen/update_actions/update_actions_workflow.dart';
 
 Future<void> main() async {
   await Tools.setup();
 
-  const actions = [
-    InstallToolsActionBuilder(),
-    CreateValidatedPrActionBuilder(),
-  ];
+  const actions = [InstallToolsActionBuilder()];
   const workflows = [
     DartWorkflow(),
     FlutterWorkflow(),
@@ -64,7 +59,6 @@ Future<void> main() async {
     DeployWindowsWorkflow(),
     RenovateWorkflow(),
     RenovateFinishWorkflow(),
-    UpdateActionsWorkflow(),
   ];
 
   for (final action in actions) {
