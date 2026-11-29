@@ -45,7 +45,7 @@ Der eigene `update-actions`-Mechanismus fällt weg. Ein neuer Skill richtet Reno
 - Create: `.github/workflows/action-pins.yml`
 - Modify: `tool/ci_gen/common/tools.dart`, `tool/ci_gen.dart`, `CLAUDE.md`
 
-- [ ] **Pin-Datei anlegen.** Für jede Action aus `Tools.toolSpecs` (ohne die drei aus Task 2: `peter-evans/create-pull-request`, `benc-uk/workflow-dispatch`, `thollander/actions-comment-pull-request`) die exakte Version zur heute generierten SHA ermitteln:
+- [x] **Pin-Datei anlegen.** Für jede Action aus `Tools.toolSpecs` (ohne die drei aus Task 2: `peter-evans/create-pull-request`, `benc-uk/workflow-dispatch`, `thollander/actions-comment-pull-request`) die exakte Version zur heute generierten SHA ermitteln:
 
   ```sh
   git ls-remote --tags https://github.com/actions/checkout.git | grep 3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -76,17 +76,17 @@ Der eigene `update-actions`-Mechanismus fällt weg. Ein neuer Skill richtet Reno
         # … alle weiteren Einträge aus Tools.toolSpecs
   ```
 
-- [ ] **`Tools` umbauen.**
+- [x] **`Tools` umbauen.**
   - `toolSpecs`-Schlüssel werden Action-Pfade ohne Ref (`'actions/checkout': (t) => actionsCheckout = t`).
   - `setup()` liest `.github/workflows/action-pins.yml` zeilenweise mit `^\s*-?\s*uses:\s*(?<path>[^@\s]+)@(?<sha>[0-9a-f]{40}) # (?<version>\S+)\s*$` (Kommentare sieht `package:yaml` nicht). Jeder Setter bekommt `'<path>@<sha>'`.
   - Fehlt ein Schlüssel aus `toolSpecs` in der Datei, oder steht dort ein Pfad, den `toolSpecs` nicht kennt: `StateError` mit Hinweis auf die Pin-Datei.
   - Neu: `static String annotate(String yaml)` ersetzt jede Zeile `^(\s*(?:- )?uses: )(<path>@<sha>)$` durch `$1$2 # <version>`, wenn `<path>@<sha>` ein bekannter Pin ist. Andere Zeilen (`@main`, `./…`) bleiben unverändert.
   - `_resolve` und der `Github.execLines`-Import entfallen: `ci_gen` braucht kein Netzwerk mehr.
-- [ ] **`tool/ci_gen.dart` / `_writeToFile`:** `yq`-stdout nicht mehr direkt in die Datei pipen. Erst als String sammeln (`utf8.decodeStream`), dann `Tools.annotate(...)`, dann schreiben. Exit-Code-Behandlung bleibt.
-- [ ] `dart run build_runner build`, dann `dart run tool/ci_gen.dart`. Erwarteter Diff: nur angehängte `# vX.Y.Z`-Kommentare, plus SHA-Änderungen dort, wo laut Bootstrap kein exakter Tag existierte. Alles andere ist ein Fehler.
-- [ ] `mcp__dart__analyze_files` für `tool/`.
-- [ ] `CLAUDE.md`, Abschnitt *Generated files*: Pins stehen in `.github/workflows/action-pins.yml` (handgeschrieben, wird von Dependabot gepflegt). Neue Actions dort und in `Tools.toolSpecs` eintragen.
-- [ ] Commit.
+- [x] **`tool/ci_gen.dart` / `_writeToFile`:** `yq`-stdout nicht mehr direkt in die Datei pipen. Erst als String sammeln (`utf8.decodeStream`), dann `Tools.annotate(...)`, dann schreiben. Exit-Code-Behandlung bleibt.
+- [x] `dart run build_runner build`, dann `dart run tool/ci_gen.dart`. Erwarteter Diff: nur angehängte `# vX.Y.Z`-Kommentare, plus SHA-Änderungen dort, wo laut Bootstrap kein exakter Tag existierte. Alles andere ist ein Fehler.
+- [x] `mcp__dart__analyze_files` für `tool/`.
+- [x] `CLAUDE.md`, Abschnitt *Generated files*: Pins stehen in `.github/workflows/action-pins.yml` (handgeschrieben, wird von Dependabot gepflegt). Neue Actions dort und in `Tools.toolSpecs` eintragen.
+- [x] Commit.
 
 ---
 
@@ -98,9 +98,11 @@ Der eigene `update-actions`-Mechanismus fällt weg. Ein neuer Skill richtet Reno
 
 `create-validated-pr` und die drei Actions werden nur von `update-actions` genutzt (geprüft per `grep`). Weder README noch CHANGELOG erwähnen den Workflow oder die Action. Entscheidung: alles entfernen, nicht nur den Caller.
 
-- [ ] Dateien löschen, Registrierungen entfernen, Analyse, regenerieren. Es dürfen keine weiteren Dateien unter `.github/` verschwinden.
-- [ ] Repo-Secret `ACTIONS_UPDATE_PAT` wird nicht mehr gebraucht. In der Abschlussmeldung dem User sagen, dass er es löschen kann. **Nicht selbst löschen.**
-- [ ] Commit.
+- [x] Dateien löschen, Registrierungen entfernen, Analyse, regenerieren. Es dürfen keine weiteren Dateien unter `.github/` verschwinden.
+- [x] Repo-Secret `ACTIONS_UPDATE_PAT` wird nicht mehr gebraucht. In der Abschlussmeldung dem User sagen, dass er es löschen kann. **Nicht selbst löschen.**
+- [x] Commit.
+
+> **Abweichung:** `benc-uk/workflow-dispatch` bleibt in `Tools` und `action-pins.yml`, weil `release/steps/trigger_deploy_builder.dart` die Action im `release`-Workflow nutzt. Entfernt wurden nur `peter-evans/create-pull-request` und `thollander/actions-comment-pull-request`.
 
 ---
 
@@ -117,9 +119,11 @@ Ist-Stand:
 | `flatpak-flutter-extension.yaml` | **ungepinnt:** `actions/checkout@v7.0.1`, `flatpak/flatpak-github-actions/flatpak-builder@v6`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`, `softprops/action-gh-release@v3` |
 | `dart_test_tools_cd.yml`, `dart_test_tools_renovate.yml` | nur `Skycoder42/dart_test_tools/…@main` und lokale Refs → bleiben so |
 
-- [ ] Für jede Fremd-Action: aktuelle Version beibehalten (kein Update in diesem Task). Floating-Tags auf den höchsten exakten `vX.Y.Z` innerhalb desselben Majors auflösen und als `@<sha> # vX.Y.Z` schreiben. Bei gleicher Action dieselbe Version wie in `action-pins.yml` verwenden, damit Dependabot alles gemeinsam hebt.
-- [ ] Prüfen, dass jede SHA zum Kommentar passt (`git ls-remote --tags <repo> | grep <sha>`).
-- [ ] Prüfen, dass keine Fremd-Action ohne SHA oder ohne Kommentar übrig ist: `grep -rnE 'uses: [^.][^ ]*@' .github | grep -vE '@[0-9a-f]{40} # v?[0-9]+\.[0-9]+\.[0-9]+$' | grep -v 'Skycoder42/dart_test_tools/'` → leere Ausgabe.
+- [x] Für jede Fremd-Action: aktuelle Version beibehalten (kein Update in diesem Task). Floating-Tags auf den höchsten exakten `vX.Y.Z` innerhalb desselben Majors auflösen und als `@<sha> # vX.Y.Z` schreiben. Bei gleicher Action dieselbe Version wie in `action-pins.yml` verwenden, damit Dependabot alles gemeinsam hebt.
+- [x] Prüfen, dass jede SHA zum Kommentar passt (`git ls-remote --tags <repo> | grep <sha>`).
+- [x] Prüfen, dass keine Fremd-Action ohne SHA oder ohne Kommentar übrig ist: `grep -rnE 'uses: [^.][^ ]*@' .github | grep -vE '@[0-9a-f]{40} # v?[0-9]+\.[0-9]+\.[0-9]+$' | grep -v 'Skycoder42/dart_test_tools/'` → leere Ausgabe.
+
+  > **Abweichung:** `flatpak-builder` (`# v6.8`) und `setup-msstore-cli` (`# v1.4`) haben upstream nur zweistellige Tags. Das Prüf-Regex erlaubt daher `vX.Y(.Z)?`: `'@[0-9a-f]{40} # v?[0-9]+\.[0-9]+(\.[0-9]+)?$'`.
 - [ ] Commit.
 
 ---

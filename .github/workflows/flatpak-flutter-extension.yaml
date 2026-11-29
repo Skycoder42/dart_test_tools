@@ -43,7 +43,7 @@ jobs:
           wget https://github.com/mikefarah/yq/releases/latest/download/yq_linux_${{ matrix.yqArch }} -O /usr/bin/yq
           chmod +x /usr/bin/yq
       - name: Checkout repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Configure Flatpak runtime version
@@ -54,7 +54,7 @@ jobs:
       - name: Import GPG key
         run: echo '${{ secrets.GPG_KEY }}' | gpg --import
       - name: Build flatpak
-        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        uses: flatpak/flatpak-github-actions/flatpak-builder@79327416609af08178ad73b352877e51450790b3 # v6.8
         with:
           bundle: org.freedesktop.Sdk.Extension.flutter_${{ env.SDK_VERSION }}_${{ matrix.arch }}.flatpak
           manifest-path: flatpak/flutter-extension/org.freedesktop.Sdk.Extension.flutter.yaml
@@ -64,7 +64,7 @@ jobs:
           upload-artifact: false
           arch: ${{ matrix.arch }}
       - name: Upload flatpak bundle
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flatpak-bundle-${{ matrix.arch }}
           path: org.freedesktop.Sdk.Extension.flutter_${{ env.SDK_VERSION }}_${{ matrix.arch }}.flatpak
@@ -86,12 +86,12 @@ jobs:
       contents: write
     steps:
       - name: Download flatpak bundles
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: bundles
           pattern: flatpak-bundle-*
       - name: Create Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           tag_name: flatpak-flutter-extension/${{ env.SDK_VERSION }}
           name: Flatpak Flutter Extension - ${{ env.SDK_VERSION }}
