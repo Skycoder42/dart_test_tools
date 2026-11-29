@@ -638,8 +638,8 @@ artifacts/*.dmg
       required: true,
       description:
           'The needs context of the calling job as JSON (toJSON(needs)). The '
-          'Renovate or Dependabot pull request is only merged if all of these jobs either '
-          'succeeded or were skipped.',
+          'Renovate or Dependabot pull request is only merged if all of these '
+          'jobs either succeeded or were skipped.',
     ),
   );
 
