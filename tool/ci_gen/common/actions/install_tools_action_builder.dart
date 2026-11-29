@@ -7,7 +7,6 @@ import '../../types/step.dart';
 import '../api/action_builder.dart';
 import '../api/workflow_input.dart';
 import '../contexts.dart';
-import '../globals.dart';
 
 class const InstallToolsActionBuilder() implements ActionBuilder {
   static const _actionName = 'install-tools';
@@ -97,7 +96,7 @@ echo "$(brew --prefix)/opt/coreutils/libexec/gnubin" >> $GITHUB_PATH
         Step.run(
           name: 'Install dart_test_tools',
           ifExpression: withDartTestTools.eq(const Expression.literal('true')),
-          run: 'dart install dart_test_tools ^$dartTestToolsVersion',
+          run: 'dart install dart_test_tools',
           shell: 'bash',
         ),
       ]),

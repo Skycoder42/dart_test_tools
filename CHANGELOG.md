@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.4.0] - 2026-11-29
+### Added
+- renovate-finish workflow: also merges Dependabot pull requests that update GitHub Actions (author `dependabot[bot]`, branch `dependabot/github_actions/…`) when CI is green
+- Agent skill `dart-test-tools-renovate-setup`: sets up Renovate and Dependabot in a repository (preset, lockfile, callers, finish job, `dependabot.yml`, SHA-pinned actions)
+
+### Changed
+- Generated workflows: actions are pinned in `.github/workflows/action-pins.yml`, which Dependabot keeps up to date, and carry their exact version as a comment (`@SHA # vX.Y.Z`)
+- install-tools action: installs the latest `dart_test_tools` without a version constraint, so the generated action no longer changes with every release
+
+### Removed
+- `update-actions` workflow and `create-validated-pr` action: GitHub Actions are updated by Dependabot instead
+
 ## [8.3.0] - 2026-11-28
 ### Added
 - renovate-post-upgrade: `renovate.bump_rules` in the pubspec.yaml create changelog entries and version bumps for updates of other Renovate managers
@@ -647,6 +659,7 @@ have been added:
 ### Added
 - Initial release
 
+[8.4.0]: https://github.com/Skycoder42/dart_test_tools/compare/v8.3.0...v8.4.0
 [8.3.0]: https://github.com/Skycoder42/dart_test_tools/compare/v8.2.4...v8.3.0
 [8.2.4]: https://github.com/Skycoder42/dart_test_tools/compare/v8.2.3...v8.2.4
 [8.2.3]: https://github.com/Skycoder42/dart_test_tools/compare/v8.2.2...v8.2.3
