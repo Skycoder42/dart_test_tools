@@ -1,0 +1,18 @@
+on:
+  workflow_dispatch:
+  # ...
+
+jobs:
+  # ...
+  renovate:
+    name: Renovate
+    needs:
+      - ci # every job of the workflow
+    if: ${{ !cancelled() }}
+    uses: Skycoder42/dart_test_tools/.github/workflows/renovate-finish.yml@main
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    with:
+      needs: ${{ toJSON(needs) }}

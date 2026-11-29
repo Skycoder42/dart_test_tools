@@ -202,7 +202,7 @@ Erster Wurf nach der Arbeitsannahme (Review Focus 1): kein Freigabe-Gate, kein z
   - Restrisiko: Ein kompromittiertes Release einer Action (auch ein Major) wird nach 3 Tagen bei grüner CI gemerged. Das geschieht ohne jede Freigabe durch den Owner, bewusst akzeptiert für den ersten Wurf.
   - Der Wegfall von `ACTIONS_UPDATE_PAT` reduziert die Angriffsfläche.
   > Zusätzlich angepasst: README Schritt 4 (Finish-Job greift auch für Dependabot-PRs), `security_review.md` Finding 4 (handgeschriebene Workflows jetzt gepinnt), Work-Log-Eintrag und Quellenlink.
-- [ ] Commit.
+- [x] Commit.
 
 ---
 
@@ -210,10 +210,10 @@ Erster Wurf nach der Arbeitsannahme (Review Focus 1): kein Freigabe-Gate, kein z
 
 **Files:** `skills/dart-test-tools-renovate-setup/SKILL.md`, `skills/dart-test-tools-renovate-setup/scripts/pin-action.sh`, `skills/dart-test-tools-renovate-setup/assets/*` (Vorlagen)
 
-- [ ] Mit `dart run skills@ create` anlegen (Präfix `dart-test-tools-` ist Pflicht). Frontmatter analog zu `dart-test-tools-renovate-fix` (`user-invocable: true`, eng gefasste `allowed-tools`).
-- [ ] `scripts/pin-action.sh <owner/repo[/path]>@<ref>` gibt `<owner/repo[/path]>@<sha> # vX.Y.Z` aus. Ein Floating-Ref (`v7`) wird auf den höchsten exakten Tag desselben Majors aufgelöst, ein exakter Tag auf seine (peeled) SHA. Ein SHA mit Kommentar wird nur geprüft. Basis ist nur `git ls-remote`, damit es ohne `gh`-Login funktioniert. `Skycoder42/dart_test_tools/…` und `./…` werden übersprungen. Diese Logik ist dieselbe wie im Bootstrap von Task 1 und in Task 3.
-- [ ] `assets/` enthält die Vorlagen aus der README: Renovate-Caller-Workflow, `renovate.json` (library/application), Finish-Job-Snippet, `dependabot.yml`. Der Skill wird ohne README installiert, braucht sie also lokal. In der README und in der SKILL.md vermerken, dass beide synchron zu halten sind.
-- [ ] `SKILL.md`, Ablauf:
+- [x] Mit `dart run skills@ create` anlegen (Präfix `dart-test-tools-` ist Pflicht). Frontmatter analog zu `dart-test-tools-renovate-fix` (`user-invocable: true`, eng gefasste `allowed-tools`).
+- [x] `scripts/pin-action.sh <owner/repo[/path]>@<ref>` gibt `<owner/repo[/path]>@<sha> # vX.Y.Z` aus. Ein Floating-Ref (`v7`) wird auf den höchsten exakten Tag desselben Majors aufgelöst, ein exakter Tag auf seine (peeled) SHA. Ein SHA mit Kommentar wird nur geprüft. Basis ist nur `git ls-remote`, damit es ohne `gh`-Login funktioniert. `Skycoder42/dart_test_tools/…` und `./…` werden übersprungen. Diese Logik ist dieselbe wie im Bootstrap von Task 1 und in Task 3.
+- [x] `assets/` enthält die Vorlagen aus der README: Renovate-Caller-Workflow, `renovate.json` (library/application), Finish-Job-Snippet, `dependabot.yml`. Der Skill wird ohne README installiert, braucht sie also lokal. In der README und in der SKILL.md vermerken, dass beide synchron zu halten sind.
+- [x] `SKILL.md`, Ablauf:
   1. Voraussetzungen prüfen (Repo-Root, `pubspec.yaml`, `gh auth status`).
   2. Preset vorschlagen: eingecheckte `pubspec.lock` → `application`, sonst `library`. Den User bestätigen lassen.
   3. Repo-Einstellung *Allow GitHub Actions to create and approve pull requests* per `gh api repos/{owner}/{repo}/actions/permissions/workflow` lesen. Ändern nur nach ausdrücklicher Zustimmung.
@@ -224,8 +224,10 @@ Erster Wurf nach der Arbeitsannahme (Review Focus 1): kein Freigabe-Gate, kein z
   8. Alle Fremd-Actions in `.github/workflows/**` und `.github/actions/**` mit `pin-action.sh` pinnen.
   9. Ruleset-Empfehlung (README Schritt 6) nur erklären, nicht anlegen.
   10. Zusammenfassung: geänderte Dateien, offene manuelle Schritte. Kein Commit und kein Push ohne Auftrag.
-- [ ] Skill einmal gegen ein Test-Repo (z. B. `Skycoder42/renovate-test`) durchspielen.
-- [ ] Commit.
+- [x] Skill einmal gegen ein Test-Repo (z. B. `Skycoder42/renovate-test`) durchspielen.
+  > **Abweichungen:** `skills/` ist für Bash in der Sandbox schreibgeschützt. Deshalb wurde der Skill nicht per `dart run skills@ create` angelegt, sondern von Hand nach dessen Vorlage (in `$TMPDIR` erzeugt), wie `dart-test-tools-renovate-fix`. `Skycoder42/renovate-test` existiert nicht. Durchgespielt wurde gegen eine lokale Kopie von `riverpod_injected` (dort war Renovate schon eingerichtet; nur `dependabot.yaml` hätte sich geändert). Dabei gefunden und im Skill behoben: Workflow- und Dependabot-Dateien können auf `.yaml` enden, und ein bestehender Renovate-Caller unter anderem Namen darf nicht dupliziert werden.
+  > **Nachträglich auf Wunsch des Users geändert:** kein `gh` im Skill (die Repo-Einstellung prüft der User und meldet sie zurück). Das Preset wird aus der Art des Repos abgeleitet (veröffentlicht → `library`, `publish_to: none`-App/CLI → `application`), mit Begründung vorgeschlagen und vom User entschieden. Danach wird der Umgang mit der Lockfile geprüft und passend korrigiert. Mehrere CI-Workflows werden nach Bestätigung zu einem zusammengeführt. Neuer letzter Schritt: ein Subagent schlägt weitere Renovate-Manager vor, inklusive Migration der übrigen Dependabot-Ökosysteme.
+- [x] Commit.
 
 ---
 

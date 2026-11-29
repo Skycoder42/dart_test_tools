@@ -13,7 +13,7 @@ dart run skills@ get dart_test_tools
 
 | Skill | Purpose |
 | --- | --- |
-| `dart-test-tools-renovate-setup` | Set up Renovate and Dependabot in a repository: callers, `renovate.json`, `dependabot.yml`, SHA-pinned actions and the finish job. |
+| `dart-test-tools-renovate-setup` | Set up Renovate and Dependabot in a repository: picks the preset, fixes the lockfile handling, adds the callers and `renovate.json`, merges the CI workflows and adds the finish job, rewrites `dependabot.yml`, pins the actions and suggests further Renovate managers. |
 | `dart-test-tools-renovate-fix` | Check out a red Renovate pull request, re-run its post-upgrade step locally, validate the package the way CI does and help fix it. |
 | `dart-test-tools-native-update` | Regenerate the native platform projects of a flutter app from the current Flutter templates, keep the template updates and restore the project's own identifiers and customisations. |
 | `dart-test-tools-cli-help` | Answer questions about the command line tools in `bin/` by running them with `--help`. |
@@ -36,6 +36,9 @@ commit action updates. Dependabot opens its own pull requests for them, and the 
 finish job merges those when CI is green.
 
 ### Setting up a repository
+
+<!-- The snippets of this section are also shipped as templates in
+skills/dart-test-tools-renovate-setup/assets/. Keep both in sync. -->
 
 The repository must have exactly one `pubspec.yaml` at its root: a single package, or a
 pub workspace. Everything the post-upgrade step does happens in this root. Packages that
