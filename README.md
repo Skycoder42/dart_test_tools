@@ -13,6 +13,7 @@ dart run skills@ get dart_test_tools
 
 | Skill | Purpose |
 | --- | --- |
+| `dart-test-tools-renovate-setup` | Set up Renovate and Dependabot in a repository: callers, `renovate.json`, `dependabot.yml`, SHA-pinned actions and the finish job. |
 | `dart-test-tools-renovate-fix` | Check out a red Renovate pull request, re-run its post-upgrade step locally, validate the package the way CI does and help fix it. |
 | `dart-test-tools-native-update` | Regenerate the native platform projects of a flutter app from the current Flutter templates, keep the template updates and restore the project's own identifiers and customisations. |
 | `dart-test-tools-cli-help` | Answer questions about the command line tools in `bin/` by running them with `--help`. |
@@ -28,6 +29,11 @@ week land in one pull request by `github-actions[bot]`. Its single commit also c
 the resolved lockfile, analyzer plugin pins, build_runner output, formatting,
 `dart fix` and a changelog entry with a patch release. Your CI checks the pull request,
 and a finish job at its end merges it when CI is green.
+
+GitHub Actions are not updated by Renovate but by Dependabot. A push made with
+`GITHUB_TOKEN` may not change files under `.github/workflows/`, so Renovate cannot
+commit action updates. Dependabot opens its own pull requests for them, and the same
+finish job merges those when CI is green.
 
 ### Setting up a repository
 
@@ -120,14 +126,42 @@ These steps also migrate a repository that used the former `auto-update.yml` wor
          needs: ${{ toJSON(needs) }}
    ```
 
-   The job only acts on pull requests opened by Renovate. On green CI it merges the
+   The job only acts on pull requests opened by Renovate, and on GitHub Actions updates
+   opened by Dependabot. On green CI it merges the
    pull request (`mergeMethod`, default `squash`), but only the commit whose CI run was
    approved. Then it dispatches the CI workflow on the default branch: a merge made with
    `GITHUB_TOKEN` triggers no `push` run, so without the dispatch nothing would be
    released. Set `dispatchWorkflow` to dispatch a different workflow. On red CI, or when
    the merge fails, it comments on the pull request and mentions the repository owner.
-5. Remove the `pub` entry from `.github/dependabot.yml`. Keep `github-actions`; security
-   alerts stay with Dependabot in the repository settings.
+5. Replace `.github/dependabot.yml`, so that Dependabot only updates GitHub Actions
+   (`pub` is Renovate's job; security alerts stay with Dependabot in the repository
+   settings):
+
+   ```yaml
+   version: 2
+   updates:
+     - package-ecosystem: github-actions
+       directory: /
+       schedule:
+         interval: weekly
+       cooldown:
+         default-days: 3
+       groups:
+         github-actions:
+           update-types:
+             - minor
+             - patch
+   ```
+
+   `directory: /` covers `.github/workflows/`. If the repository has composite actions
+   of its own that use other actions, use `directories: ["/", "/.github/actions/*"]`
+   instead; Dependabot then opens separate pull requests for every directory.
+
+   Pin every third-party action to a commit SHA with its exact version as a comment,
+   e.g. `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`. Dependabot
+   reads the version from the comment and updates SHA and comment together. The
+   reusable workflows of this repository stay at `Skycoder42/dart_test_tools/…@main`.
+   The `dart-test-tools-renovate-setup` skill does all of these steps for you.
 6. Recommended: a ruleset on the default branch that requires pull requests and your
    status checks, but **no approving reviews**. A required review blocks the finish job's
    merge unless you also approve the pull request itself. Protect release tags with a
@@ -163,6 +197,9 @@ mind:
   `renovate/all` branch. By default the post-upgrade step ignores them, so a pull request
   with only such updates gets no changelog entry and no version bump. Use
   [bump rules](#bump-rules) to release them.
+- Do not add the `github-actions` manager to `enabledManagers`. Renovate's push would
+  be refused, because `GITHUB_TOKEN` may not change workflow files; Dependabot updates
+  the actions instead.
 - Your own `postUpgradeTasks` are refused: the workflow only allows Renovate to run the
   post-upgrade step of dart_test_tools.
 - Do not set `automerge` (the finish job merges), `schedule` (the caller's cron decides —

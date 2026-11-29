@@ -184,7 +184,7 @@ Erster Wurf nach der Arbeitsannahme (Review Focus 1): kein Freigabe-Gate, kein z
 - [x] Input-Beschreibungen im Builder anpassen (der Workflow heißt weiter `renovate-finish.yml`, eine Umbenennung würde Konsumenten brechen). Regenerieren, Analyse.
 
   > Der Job-Name `Finish Renovate PR` bleibt, weil Konsumenten ihn als Required Status Check eingetragen haben können. Im CI dieses Repos: Der `renovate`-Job hat nur `!cancelled()` als Bedingung und setzt `contents`, `pull-requests` und `actions` explizit auf `write`. Das braucht ein Dependabot-Lauf, weil sein `GITHUB_TOKEN` sonst nur lesen darf. Secrets braucht keiner der Jobs, die laufen.
-- [ ] Commit.
+- [x] Commit.
 
 ---
 
@@ -192,15 +192,16 @@ Erster Wurf nach der Arbeitsannahme (Review Focus 1): kein Freigabe-Gate, kein z
 
 **Files:** `README.md`, `security_review.md`
 
-- [ ] README, Abschnitt *Dependency updates with Renovate*: Absatz zu GitHub Actions ergänzen. Sie werden von Dependabot aktualisiert, nicht von Renovate, weil `GITHUB_TOKEN` keine Workflow-Dateien pushen darf.
-- [ ] README *Setting up a repository*, Schritt 5 ersetzen. `dependabot.yml` ohne `pub`, mit dem `github-actions`-Block aus Task 4. Für Repos mit eigenen Composite Actions zusätzlich `directories: ["/", "/.github/actions/*"]`, mit dem Hinweis, dass jedes Verzeichnis eigene PRs bekommt. Alle Fremd-Actions als `@<sha> # vX.Y.Z` pinnen (Dependabot erkennt die Version am Kommentar). `Skycoder42/dart_test_tools/…@main` bleibt `@main`. Verweis auf den neuen Skill.
-- [ ] README *Day-to-day*: Dependabot-PRs (minor/patch gruppiert, Majors je Action einzeln) werden bei grüner CI vom Finish-Job gemerged. Cooldown 3 Tage. Hinweis, dass Dependabot-PRs (anders als Renovate-PRs) kein „Approve workflows to run“ brauchen und ohne Freigabe gemerged werden.
-- [ ] README *Customising*: Den Manager `github-actions` nicht in Renovates `enabledManagers` aufnehmen (Push wird abgelehnt).
-- [ ] README *AI agent skills*: Zeile für `dart-test-tools-renovate-setup`.
-- [ ] `security_review.md`: neuer Abschnitt zum Dependabot-Automerge.
+- [x] README, Abschnitt *Dependency updates with Renovate*: Absatz zu GitHub Actions ergänzen. Sie werden von Dependabot aktualisiert, nicht von Renovate, weil `GITHUB_TOKEN` keine Workflow-Dateien pushen darf.
+- [x] README *Setting up a repository*, Schritt 5 ersetzen. `dependabot.yml` ohne `pub`, mit dem `github-actions`-Block aus Task 4. Für Repos mit eigenen Composite Actions zusätzlich `directories: ["/", "/.github/actions/*"]`, mit dem Hinweis, dass jedes Verzeichnis eigene PRs bekommt. Alle Fremd-Actions als `@<sha> # vX.Y.Z` pinnen (Dependabot erkennt die Version am Kommentar). `Skycoder42/dart_test_tools/…@main` bleibt `@main`. Verweis auf den neuen Skill.
+- [x] README *Day-to-day*: Dependabot-PRs (minor/patch gruppiert, Majors je Action einzeln) werden bei grüner CI vom Finish-Job gemerged. Cooldown 3 Tage. Hinweis, dass Dependabot-PRs (anders als Renovate-PRs) kein „Approve workflows to run“ brauchen und ohne Freigabe gemerged werden.
+- [x] README *Customising*: Den Manager `github-actions` nicht in Renovates `enabledManagers` aufnehmen (Push wird abgelehnt).
+- [x] README *AI agent skills*: Zeile für `dart-test-tools-renovate-setup`.
+- [x] `security_review.md`: neuer Abschnitt zum Dependabot-Automerge.
   - Zweiter akzeptierter Autor `dependabot[bot]`. Ein Fork kann keinen PR mit diesem Autor im Upstream erzeugen, und der Head-Repo-Check bleibt.
   - Restrisiko: Ein kompromittiertes Release einer Action (auch ein Major) wird nach 3 Tagen bei grüner CI gemerged. Das geschieht ohne jede Freigabe durch den Owner, bewusst akzeptiert für den ersten Wurf.
   - Der Wegfall von `ACTIONS_UPDATE_PAT` reduziert die Angriffsfläche.
+  > Zusätzlich angepasst: README Schritt 4 (Finish-Job greift auch für Dependabot-PRs), `security_review.md` Finding 4 (handgeschriebene Workflows jetzt gepinnt), Work-Log-Eintrag und Quellenlink.
 - [ ] Commit.
 
 ---
