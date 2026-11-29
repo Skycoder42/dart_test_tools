@@ -33,6 +33,7 @@ case "$1" in
     ;;
 esac
 echo "$*" >"$MARKS/$name.args"
+echo "${GIT_DIR-unset}" >"$MARKS/$name.git_dir"
 cat >"$MARKS/$name.stdin"
 touch "$MARKS/$name.started"
 echo "$name output"
@@ -196,6 +197,17 @@ void main() {
       // the indicator is cleared before the last result
       expect(stdout.trimRight(), endsWith('flutter-compat: passed'));
     }, testOn: 'linux');
+
+    test('hides the git environment of the hook from the checks', () async {
+      // git exports GIT_DIR to hooks, e.g. when pushing from a worktree
+      final result = await runHook(
+        env: {'GIT_DIR': join(repo.dir.path, '.git')},
+      );
+
+      expect(result.exitCode, 0, reason: '${result.stdout}${result.stderr}');
+      expect(mark('analyze.git_dir').readAsStringSync().trim(), 'unset');
+      expect(mark('flutter-compat.git_dir').readAsStringSync().trim(), 'unset');
+    });
 
     test('skips flutter-compat if disabled', () async {
       final result = await runHook(flutterCompat: false);

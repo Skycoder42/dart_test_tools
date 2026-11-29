@@ -46,6 +46,10 @@ esac
 $marker
 set -eu
 cd "\$(git rev-parse --show-toplevel)"
+# git exports GIT_DIR and friends to hooks. They would make the checks resolve
+# every repository to this one, e.g. the git checkout of the flutter SDK, which
+# then reports the version 0.0.0-unknown.
+unset \$(git rev-parse --local-env-vars)
 
 tmp=\$(mktemp -d)
 trap 'rm -rf "\$tmp"' EXIT

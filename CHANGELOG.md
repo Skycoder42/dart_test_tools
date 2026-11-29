@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Generated workflows: actions are pinned in `.github/workflows/action-pins.yml`, which Dependabot keeps up to date, and carry their exact version as a comment (`@SHA # vX.Y.Z`)
 - install-tools action: installs the latest `dart_test_tools` without a version constraint, so the generated action no longer changes with every release
 
+### Fixed
+- pre-push hook: the checks no longer inherit `GIT_DIR` and the other repository variables git exports to hooks, which made flutter-compat fail with flutter version `0.0.0-unknown` when pushing from a worktree
+
 ### Removed
 - `update-actions` workflow and `create-validated-pr` action: GitHub Actions are updated by Dependabot instead
 
