@@ -4,12 +4,12 @@ on:
       needs:
         type: string
         required: true
-        description: The needs context of the calling job as JSON (toJSON(needs)). The Renovate pull request is only merged if all of these jobs either succeeded or were skipped.
+        description: The needs context of the calling job as JSON (toJSON(needs)). The Renovate or Dependabot pull request is only merged if all of these jobs either succeeded or were skipped.
       mergeMethod:
         type: string
         required: false
         default: squash
-        description: The method used to merge the Renovate pull request (squash, merge or rebase).
+        description: The method used to merge the Renovate or Dependabot pull request (squash, merge or rebase).
       dispatchWorkflow:
         type: string
         required: false
@@ -18,7 +18,7 @@ on:
 jobs:
   finish:
     name: Finish Renovate PR
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'github-actions[bot]' && startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && ((github.event.pull_request.user.login == 'github-actions[bot]' && startsWith(github.head_ref, 'renovate/')) || (github.event.pull_request.user.login == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/github_actions/')))
     permissions:
       contents: write
       pull-requests: write

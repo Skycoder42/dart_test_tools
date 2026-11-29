@@ -19,22 +19,30 @@ class const RenovateFinishJobBuilder({
   @override
   Job build() {
     final pullRequest = Github.event.property('pull_request');
+    final author = pullRequest.property('user').property('login');
+    // Renovate's own PRs: opened with GITHUB_TOKEN from a renovate/ branch.
+    final isRenovate =
+        author.eq(const .literal('github-actions[bot]')) &
+        Functions.startsWith(Github.headRef, const .literal('renovate/'));
+    // Dependabot's GitHub Actions updates.
+    final isDependabot =
+        author.eq(const .literal('dependabot[bot]')) &
+        Functions.startsWith(
+          Github.headRef,
+          const .literal('dependabot/github_actions/'),
+        );
     return Job(
+      // Name kept for required status checks of existing consumers.
       name: 'Finish Renovate PR',
-      // Only Renovate's own PRs: opened with GITHUB_TOKEN from a renovate/
-      // branch of this repository.
+      // Only PRs from a branch of this repository.
       ifExpression:
           Github.eventName.eq(const .literal('pull_request')) &
-          pullRequest
-              .property('user')
-              .property('login')
-              .eq(const .literal('github-actions[bot]')) &
-          Functions.startsWith(Github.headRef, const .literal('renovate/')) &
           pullRequest
               .property('head')
               .property('repo')
               .property('full_name')
-              .eq(Github.repository),
+              .eq(Github.repository) &
+          (isRenovate.parenthesized | isDependabot.parenthesized).parenthesized,
       runsOn: RunsOn.ubuntuLatest.id,
       permissions: const {
         'contents': 'write',

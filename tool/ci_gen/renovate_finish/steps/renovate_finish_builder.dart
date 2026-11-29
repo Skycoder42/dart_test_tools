@@ -55,7 +55,7 @@ ${_succeededOutput.bashSetter(r'$succeeded')}
     );
 
     // Pinning the head SHA merges only the commit whose CI run was approved.
-    // If Renovate pushed in between, GitHub refuses the merge.
+    // If Renovate or Dependabot pushed in between, GitHub refuses the merge.
     yield Step.run(
       id: _mergeStepId,
       name: 'Merge pull request',

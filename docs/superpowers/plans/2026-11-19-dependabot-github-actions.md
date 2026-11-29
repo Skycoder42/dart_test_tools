@@ -156,7 +156,7 @@ Ist-Stand:
 - [x] Prüfen, dass `paths-ignore` des CI-Workflows `action-pins.yml` und die übrigen Workflow-Dateien nicht ausschließt. Sonst läuft für Dependabot-PRs keine CI.
 
   > Ignoriert werden nur `flatpak/flutter-extension` und `flatpak-flutter-extension.yaml`. Jede Action in dieser Datei steht auch in `action-pins.yml`. Ein Dependabot-PR fasst also immer auch die Pin-Datei an und löst CI aus.
-- [ ] Commit.
+- [x] Commit.
 
 ---
 
@@ -166,7 +166,7 @@ Ist-Stand:
 
 Erster Wurf nach der Arbeitsannahme (Review Focus 1): kein Freigabe-Gate, kein zusätzliches Token, Merge mit `GITHUB_TOKEN`. Gruppierte Minor/Patch-PRs und einzelne Major-PRs werden gleich behandelt: Bei grüner CI wird gemerged. Ein Update-Typ-Check (`dependabot/fetch-metadata`) ist nicht nötig.
 
-- [ ] Job-Bedingung erweitern (der Same-Repo-Check bleibt für beide Fälle):
+- [x] Job-Bedingung erweitern (der Same-Repo-Check bleibt für beide Fälle):
 
   ```
   github.event_name == 'pull_request'
@@ -177,11 +177,13 @@ Erster Wurf nach der Arbeitsannahme (Review Focus 1): kein Freigabe-Gate, kein z
   )
   ```
 
-- [ ] Merge-Bedingung unverändert (`steps.check.outputs.succeeded == 'true'`), gilt für Renovate- und Dependabot-PRs.
-- [ ] Rote CI oder fehlgeschlagener Merge: unverändert Kommentar mit Mention, auch für Dependabot-PRs.
-- [ ] Dispatch nach dem Merge: unverändert. Ein Merge per `GITHUB_TOKEN` löst keinen `push`-Lauf aus. Der Dispatch prüft den Default-Branch mit den neuen Actions, und ein Release entsteht nicht, weil sich die Version nicht ändert.
-- [ ] Im CI-Workflow dieses Repos prüfen, dass der `renovate`-Job (Aufruf von `renovate-finish.yml`) für Dependabot-PRs nicht durch eine eigene Bedingung ausgeschlossen wird und die nötigen `permissions` explizit setzt (Review Focus 2).
-- [ ] Input-Beschreibungen im Builder anpassen (der Workflow heißt weiter `renovate-finish.yml`, eine Umbenennung würde Konsumenten brechen). Regenerieren, Analyse.
+- [x] Merge-Bedingung unverändert (`steps.check.outputs.succeeded == 'true'`), gilt für Renovate- und Dependabot-PRs.
+- [x] Rote CI oder fehlgeschlagener Merge: unverändert Kommentar mit Mention, auch für Dependabot-PRs.
+- [x] Dispatch nach dem Merge: unverändert. Ein Merge per `GITHUB_TOKEN` löst keinen `push`-Lauf aus. Der Dispatch prüft den Default-Branch mit den neuen Actions, und ein Release entsteht nicht, weil sich die Version nicht ändert.
+- [x] Im CI-Workflow dieses Repos prüfen, dass der `renovate`-Job (Aufruf von `renovate-finish.yml`) für Dependabot-PRs nicht durch eine eigene Bedingung ausgeschlossen wird und die nötigen `permissions` explizit setzt (Review Focus 2).
+- [x] Input-Beschreibungen im Builder anpassen (der Workflow heißt weiter `renovate-finish.yml`, eine Umbenennung würde Konsumenten brechen). Regenerieren, Analyse.
+
+  > Der Job-Name `Finish Renovate PR` bleibt, weil Konsumenten ihn als Required Status Check eingetragen haben können. Im CI dieses Repos: Der `renovate`-Job hat nur `!cancelled()` als Bedingung und setzt `contents`, `pull-requests` und `actions` explizit auf `write`. Das braucht ein Dependabot-Lauf, weil sein `GITHUB_TOKEN` sonst nur lesen darf. Secrets braucht keiner der Jobs, die laufen.
 - [ ] Commit.
 
 ---

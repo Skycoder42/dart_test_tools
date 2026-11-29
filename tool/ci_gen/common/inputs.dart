@@ -638,7 +638,7 @@ artifacts/*.dmg
       required: true,
       description:
           'The needs context of the calling job as JSON (toJSON(needs)). The '
-          'Renovate pull request is only merged if all of these jobs either '
+          'Renovate or Dependabot pull request is only merged if all of these jobs either '
           'succeeded or were skipped.',
     ),
   );
@@ -650,7 +650,7 @@ artifacts/*.dmg
       required: false,
       defaultValue: 'squash',
       description:
-          'The method used to merge the Renovate pull request '
+          'The method used to merge the Renovate or Dependabot pull request '
           '(squash, merge or rebase).',
     ),
   );
