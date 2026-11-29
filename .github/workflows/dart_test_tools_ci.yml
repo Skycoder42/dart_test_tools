@@ -43,6 +43,36 @@ jobs:
         run: node_modules/.bin/renovate --version
         working-directory: tool/renovate
 
+  generated:
+    name: Validate generated workflows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Dart SDK
+        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - name: Restore dart packages
+        run: dart pub get
+      - name: Create build files
+        run: dart run build_runner build
+      - name: Regenerate workflows and actions
+        run: dart run tool/ci_gen.dart
+      - name: Check for changes
+        run: |
+          changes=$(git status --porcelain -- .github)
+          if [ -n "$changes" ]; then
+            echo "::error::Generated workflows are out of date. Run 'dart run tool/ci_gen.dart' and commit the result."
+            echo "$changes" | while read -r line; do
+              echo "::error::Changed: $line"
+            done
+            git diff -- .github
+            exit 1
+          fi
+
   ci:
     name: CI
     uses: Skycoder42/dart_test_tools/.github/workflows/dart.yml@main
@@ -84,6 +114,7 @@ jobs:
     name: Renovate
     needs:
       - renovate-lockfile
+      - generated
       - ci
       - sbx-kits
     if: ${{ !cancelled() }}

@@ -132,7 +132,7 @@ Ist-Stand:
 
 **Files:** `.github/dependabot.yml`, `.github/workflows/dart_test_tools_ci.yml`
 
-- [ ] `.github/dependabot.yml` ersetzen:
+- [x] `.github/dependabot.yml` ersetzen:
 
   ```yaml
   version: 2
@@ -152,8 +152,10 @@ Ist-Stand:
 
   Majors passen in keine Gruppe und bekommen deshalb je Action einen eigenen PR. `directory: /` umfasst `.github/workflows/*` (inkl. `action-pins.yml`). Composite Actions dieses Repos enthalten nach Task 2 keine Fremd-Actions.
 
-- [ ] Neuer Job `generated` in `dart_test_tools_ci.yml` (handgeschrieben): Checkout, `dart-lang/setup-dart`, `dart pub get`, `dart run build_runner build`, `dart run tool/ci_gen.dart`, `git diff --exit-code`. `yq` ist auf `ubuntu-latest` vorinstalliert. Bei einem Diff die Datei-Liste als `::error::` ausgeben. Den Job unter `needs` des `renovate`-Finish-Jobs eintragen.
-- [ ] Prüfen, dass `paths-ignore` des CI-Workflows `action-pins.yml` und die übrigen Workflow-Dateien nicht ausschließt. Sonst läuft für Dependabot-PRs keine CI.
+- [x] Neuer Job `generated` in `dart_test_tools_ci.yml` (handgeschrieben): Checkout, `dart-lang/setup-dart`, `dart pub get`, `dart run build_runner build`, `dart run tool/ci_gen.dart`, `git diff --exit-code`. `yq` ist auf `ubuntu-latest` vorinstalliert. Bei einem Diff die Datei-Liste als `::error::` ausgeben. Den Job unter `needs` des `renovate`-Finish-Jobs eintragen.
+- [x] Prüfen, dass `paths-ignore` des CI-Workflows `action-pins.yml` und die übrigen Workflow-Dateien nicht ausschließt. Sonst läuft für Dependabot-PRs keine CI.
+
+  > Ignoriert werden nur `flatpak/flutter-extension` und `flatpak-flutter-extension.yaml`. Jede Action in dieser Datei steht auch in `action-pins.yml`. Ein Dependabot-PR fasst also immer auch die Pin-Datei an und löst CI aus.
 - [ ] Commit.
 
 ---
