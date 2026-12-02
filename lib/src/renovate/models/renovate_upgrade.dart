@@ -37,6 +37,8 @@ sealed class const RenovateUpgrade._() with _$RenovateUpgrade {
 
   bool get isSdkUpgrade => _sdkKeys.containsKey(depName);
 
+  bool get isDevDependency => depType == 'dev_dependencies';
+
   String get sdkKey =>
       _sdkKeys[depName] ??
       (throw StateError('$depName is not an SDK dependency'));

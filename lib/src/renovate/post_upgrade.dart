@@ -211,24 +211,32 @@ class const PostUpgrade({
     return currentBound != newBound;
   }
 
+  /// The bump of a release for [pubUpgrades] and the levels of matched bump
+  /// rules.
+  ///
+  /// Only upgrades that are no dev dependencies can cause the built-in patch
+  /// bump, so a release for dev dependencies alone needs a bump rule.
   @visibleForTesting
   static BumpLevel? releaseLevel(
     PostUpgradeMode mode,
     Iterable<RenovateUpgrade> pubUpgrades,
     Iterable<BumpLevel> ruleLevels,
-  ) => .maxOf([
-    if (pubUpgrades.isNotEmpty &&
-        (mode == .application || requiresVersionBump(pubUpgrades)))
-      .patch,
-    ...ruleLevels,
-  ]);
+  ) {
+    final releasedUpgrades = pubUpgrades.where((u) => !u.isDevDependency);
+    return .maxOf([
+      if (releasedUpgrades.isNotEmpty &&
+          (mode == .application || requiresVersionBump(releasedUpgrades)))
+        .patch,
+      ...ruleLevels,
+    ]);
+  }
 
   @visibleForTesting
   static bool requiresVersionBump(Iterable<RenovateUpgrade> upgrades) =>
       upgrades.any(
         (upgrade) =>
             upgrade.isSdkUpgrade ||
-            (upgrade.depType != 'dev_dependencies' &&
+            (!upgrade.isDevDependency &&
                 changesUpperBound(upgrade.currentValue, upgrade.newValue)),
       );
 
@@ -376,8 +384,8 @@ class const PostUpgrade({
     );
     if (level == null) {
       Github.logInfo(
-        'Skipping release of ${info.name}: no SDK update and no dependency '
-        'with a new upper bound',
+        'Skipping release of ${info.name}: no SDK update, no matching bump '
+        'rule and no dependency that requires a release',
       );
       return;
     }
@@ -392,7 +400,8 @@ class const PostUpgrade({
           ))
             'Updated min ${upgrade.sdkKey} version to $newValue',
         for (final match in matches) match.message,
-        if (packageUpgrades.isNotEmpty) 'Updated dependencies',
+        if (packageUpgrades.any((u) => !u.isDevDependency))
+          'Updated dependencies',
       };
       for (final entry in entries) {
         await pub.cider(['log', 'changed', entry]);

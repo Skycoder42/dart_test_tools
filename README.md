@@ -102,7 +102,7 @@ These steps also migrate a repository that used the former `auto-update.yml` wor
    - `application` — for repositories with a committed `pubspec.lock`. All minor and
      patch updates in one pull request, plus a full `pub upgrade`. Majors (and minors of
      `0.x` dependencies) get one pull request per dependency, without approval. Every
-     update is released.
+     update is released, unless it only updates `dev_dependencies`.
 
    Pub workspaces are supported; Renovate finds every member on its own.
 4. Add the finish job as the last job of your CI workflow, and make sure the workflow
@@ -285,7 +285,8 @@ Pubspecs that are not part of the workspace are skipped. Identical entries are o
 added once. Then the package is released with the biggest bump of all matching rules
 and of the regular pub updates of the package, e.g. `minor` if a rule asks for `minor`
 and pub updates ask for `patch`. Rules also match pub updates (`manager: pub`), adding
-their entry and bump to the regular ones. Packages without `CHANGELOG.md` drop the entry silently, and workspace roots and
+their entry and bump to the regular ones. This also releases updates of
+`dev_dependencies`, which never cause the regular patch bump. Packages without `CHANGELOG.md` drop the entry silently, and workspace roots and
 packages with neither `version` nor `CHANGELOG.md` are never released.
 
 The bumps follow `cider bump`. `build` adds or increments the build number

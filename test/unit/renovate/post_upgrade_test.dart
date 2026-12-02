@@ -553,6 +553,34 @@ dev_dependencies:
         });
       });
 
+      testData<PostUpgradeMode>(
+        'skip updates of only dev dependencies',
+        PostUpgradeMode.values,
+        dataToString: (mode) => mode.name,
+        (mode) async {
+          await run(mode, [
+            pathUpgrade.copyWith(
+              depType: 'dev_dependencies',
+              currentValue: '^1.8.0',
+              newValue: '^2.0.0',
+            ),
+          ]);
+
+          check(ciderEvents()).isEmpty;
+        },
+      );
+
+      test('release dependencies next to dev dependencies in application '
+          'mode', () async {
+        await run(.application, [
+          pathUpgrade.copyWith(depType: 'dev_dependencies'),
+          pathUpgrade.copyWith(depName: 'meta', depType: 'dependencies'),
+        ]);
+
+        check(ciderEvents())
+            .deepEquals(release('b', .patch, ['Updated dependencies']));
+      });
+
       test('release upgrades within the upper bound in application '
           'mode', () async {
         await run(.application, [
@@ -647,6 +675,40 @@ dev_dependencies:
         check(ciderEvents()).deepEquals(
           release('b', .build, [nativeEntry, 'Updated dependencies']),
         );
+      });
+
+      testData<PostUpgradeMode>(
+        'keep their bump next to updates of only dev dependencies',
+        PostUpgradeMode.values,
+        dataToString: (mode) => mode.name,
+        (mode) async {
+          stubRules([rule(bump: 'build')]);
+
+          await run(mode, [
+            nativeUpgrade,
+            pathUpgrade.copyWith(depType: 'dev_dependencies'),
+          ]);
+
+          check(ciderEvents()).deepEquals(release('b', .build, [nativeEntry]));
+        },
+      );
+
+      test('rules can match dev dependencies', () async {
+        stubRules([
+          rule(
+            manager: 'pub',
+            name: 'path',
+            bump: 'minor',
+            message: 'Bundled path {{newValue}}',
+          ),
+        ]);
+
+        await run(.application, [
+          pathUpgrade.copyWith(depType: 'dev_dependencies', newValue: '^1.9.0'),
+        ]);
+
+        check(ciderEvents())
+            .deepEquals(release('b', .minor, ['Bundled path ^1.9.0']));
       });
 
       test('rules can match pub upgrades', () async {
@@ -943,6 +1005,37 @@ dev_dependencies:
       test('is patch for pub upgrades with a new bound in library mode', () {
         check(PostUpgrade.releaseLevel(.library, const [newBound], const []))
             .equals(BumpLevel.patch);
+      });
+
+      testData<PostUpgradeMode>(
+        'is null for dev dependencies only',
+        PostUpgradeMode.values,
+        dataToString: (mode) => mode.name,
+        (mode) => check(
+          PostUpgrade.releaseLevel(mode, [
+            newBound.copyWith(depType: 'dev_dependencies'),
+          ], const []),
+        ).isNull,
+      );
+
+      test('is the rule level for dev dependencies only', () {
+        check(
+          PostUpgrade.releaseLevel(
+            .application,
+            [withinBound.copyWith(depType: 'dev_dependencies')],
+            const [BumpLevel.build],
+          ),
+        ).equals(BumpLevel.build);
+      });
+
+      test('is patch for dependencies next to dev dependencies in '
+          'application mode', () {
+        check(
+          PostUpgrade.releaseLevel(.application, [
+            withinBound.copyWith(depType: 'dev_dependencies'),
+            withinBound,
+          ], const []),
+        ).equals(BumpLevel.patch);
       });
 
       test('is null for pub upgrades within bounds in library mode', () {

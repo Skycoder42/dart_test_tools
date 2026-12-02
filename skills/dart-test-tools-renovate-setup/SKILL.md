@@ -92,7 +92,8 @@ pubspec, which field, which folder), and what each preset does:
   an SDK constraint or the upper bound of a `dependencies` entry changed. Expects
   **no** committed `pubspec.lock`.
 - `application` — all minor and patch updates in one pull request plus a full
-  `pub upgrade`; majors get one pull request per dependency. Every update is released.
+  `pub upgrade`; majors get one pull request per dependency. Every update is released,
+  except one of only `dev_dependencies`.
   Expects a **committed** `pubspec.lock`.
 
 Do not continue before the user picked one.
