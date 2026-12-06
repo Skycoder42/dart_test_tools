@@ -5,6 +5,7 @@ agent: claude
 kits:
   - sbx/claude:latest
   - docker.io/skycoder42/sbx-kit-flutter:latest
+  - docker.io/skycoder42/sbx-kit-paseo:latest
 
 workspace:
   path: .
