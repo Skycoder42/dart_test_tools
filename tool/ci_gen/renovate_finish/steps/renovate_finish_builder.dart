@@ -71,6 +71,11 @@ fi
           '${_checkReasonsOutput.bashSetterMultiLine(r'$reasons')}',
     );
 
+    final setStatusReasons = _statusReasonsOutput.bashSetterMultiLine(
+      r'''printf '%s\n' "${failed[@]}"''',
+      isCommand: true,
+    );
+
     // The needs context only covers the jobs of the calling workflow. Other
     // checks of the head commit (commit statuses like renovate/stability-days,
     // checks of other workflows or apps) and the merge state of the pull
@@ -130,7 +135,7 @@ else
 fi
 '''
           '${_readyOutput.bashSetter(r'$ready')}\n'
-          '${_statusReasonsOutput.bashSetterMultiLine(r'''printf '%s\n' "${failed[@]}"''', isCommand: true)}',
+          '$setStatusReasons',
     );
 
     // Pinning the head SHA merges only the commit whose CI run was approved.
