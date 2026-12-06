@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:meta/meta.dart';
+
 import 'github.dart';
 
 abstract base class Minisign._() {
@@ -7,6 +9,22 @@ abstract base class Minisign._() {
 
   static bool get _useDocker =>
       _forceDocker || Platform.environment['MINISIGN_DOCKER'] == 'true';
+
+  static Future<List<String>>? _dockerUserArgs;
+
+  /// Arguments to run the minisign container as the current user.
+  ///
+  /// The image runs as `nobody` by default, which cannot access the
+  /// bind-mounted files and directories owned by the current user.
+  @visibleForTesting
+  static Future<List<String>> get dockerUserArgs =>
+      _dockerUserArgs ??= _loadDockerUserArgs();
+
+  static Future<List<String>> _loadDockerUserArgs() async {
+    final uid = await Github.execLines('id', const ['-u']).single;
+    final gid = await Github.execLines('id', const ['-g']).single;
+    return ['--user', '${uid.trim()}:${gid.trim()}'];
+  }
 
   static Future<void> ensureInstalled() async {
     // check if minisign is already installed
@@ -43,6 +61,7 @@ abstract base class Minisign._() {
       await Github.exec('docker', [
         'run',
         '--rm',
+        ...await dockerUserArgs,
         '-v',
         '${file.parent.path}:/src:ro',
         'jedisct1/minisign',
@@ -62,6 +81,7 @@ abstract base class Minisign._() {
       await Github.exec('docker', [
         'run',
         '--rm',
+        ...await dockerUserArgs,
         '-v',
         '${file.parent.path}:/src',
         '-v',

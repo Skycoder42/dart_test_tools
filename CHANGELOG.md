@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The renovate finish job now also checks the merge status of the pull request before merging
   - Callers must additionally grant `checks: read` and `statuses: read`.
 
+### Fixed
+- Run the minisign docker container as the current user, as the image now defaults to `nobody` and can no longer access the mounted files
+
 ## [8.4.1] - 2026-12-02
 ### Changed
 - Renovate post-upgrade: updates of only `dev_dependencies` no longer cause the built-in patch release in application mode either; bump rules still apply

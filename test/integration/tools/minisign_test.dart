@@ -55,6 +55,7 @@ Future<int> _runMinisign(Directory testDir, List<String> arguments) async {
     fullArgs = [
       'run',
       '--rm',
+      ...await Minisign.dockerUserArgs,
       '-v',
       '${testDir.path}:/data',
       '-w',
