@@ -3,13 +3,13 @@
   "private": true,
   "description": "The Renovate version run by the reusable renovate workflow.",
   "engines": {
-    "node": "^26.13.1"
+    "node": "^26.14.0"
   },
   "scripts": {
     "lint-lockfile": "lockfile-lint"
   },
   "dependencies": {
-    "renovate": "^44.264.1"
+    "renovate": "^45.15.1"
   },
   "devDependencies": {
     "lockfile-lint": "^5.1.1"
