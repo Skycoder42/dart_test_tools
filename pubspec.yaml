@@ -28,7 +28,7 @@ executables:
   flutter-compat: flutter_compat
 
 dependencies:
-  analysis_server_plugin: ^0.3.26
+  analysis_server_plugin: ^0.3.27
   analyzer: ">=13.3.0 <15.0.0"
   args: ^2.7.0
   async: ^2.13.1
@@ -68,13 +68,13 @@ dependencies:
   yaml_writer: ^2.1.0
 
 dev_dependencies:
-  build_runner: ^2.17.1
+  build_runner: ^2.17.2
   checks: ^0.4.0
   freezed: ^4.0.3
   html: ^0.15.8
   http: ^1.7.0
   json_serializable: ^6.15.2
-  mockito: ^5.9.0
+  mockito: ^5.9.1
 
 cider:
   link_template:
