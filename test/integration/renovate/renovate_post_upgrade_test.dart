@@ -219,7 +219,7 @@ resolution: workspace
 environment:
   sdk: ^3.9.0
 dependencies:
-  path: ^1.8.0 || ^1.9.0
+  path: ^1.8.0 || ^2.0.0
 ''');
 
       await expectSuccess('library', const [
@@ -229,12 +229,39 @@ dependencies:
           'packageFile': 'packages/b/pubspec.yaml',
           'depType': 'dependencies',
           'currentValue': '^1.8.0',
-          'newValue': '^1.8.0 || ^1.9.0',
+          'newValue': '^1.8.0 || ^2.0.0',
         },
       ]);
 
       check(testFile('packages/b/pubspec.yaml').readAsStringSync())
-          .contains('  path: ">=1.8.0 <2.0.0"\n');
+          .contains('  path: ">=1.8.0 <3.0.0"\n');
+    });
+
+    test('collapses ranges equal to caret constraints', () async {
+      await writeFile('packages/b/pubspec.yaml', '''
+name: b
+version: 1.0.0
+publish_to: none
+resolution: workspace
+environment:
+  sdk: ^3.9.0
+dependencies:
+  path: ">=1.9.0 <2.0.0"
+''');
+
+      await expectSuccess('library', const [
+        {
+          'manager': 'pub',
+          'depName': 'path',
+          'packageFile': 'packages/b/pubspec.yaml',
+          'depType': 'dependencies',
+          'currentValue': '>=1.8.0 <3.0.0',
+          'newValue': '>=1.9.0 <2.0.0',
+        },
+      ]);
+
+      check(testFile('packages/b/pubspec.yaml').readAsStringSync())
+          .contains('  path: ^1.9.0\n');
     });
 
     group('with a renovate config', () {

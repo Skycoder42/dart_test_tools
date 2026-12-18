@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- renovate-post-upgrade collapses version ranges that became equal to a caret constraint (e.g. after the lower bound of a widened range was raised) back to the caret syntax
+
 ## [8.4.2] - 2026-12-06
 ### Changed
 - The renovate finish job now also checks the merge status of the pull request before merging
@@ -678,6 +682,7 @@ have been added:
 ### Added
 - Initial release
 
+[Unreleased]: https://github.com/Skycoder42/dart_test_tools/compare/v8.4.2...vHEAD
 [8.4.2]: https://github.com/Skycoder42/dart_test_tools/compare/v8.4.1...v8.4.2
 [8.4.1]: https://github.com/Skycoder42/dart_test_tools/compare/v8.4.0+1...v8.4.1
 [8.4.0+1]: https://github.com/Skycoder42/dart_test_tools/compare/v8.4.0...v8.4.0+1

@@ -96,7 +96,9 @@ These steps also migrate a repository that used the former `auto-update.yml` wor
      are only offered up to the newest version that resolves, so they need no approval
      and go into the same pull request. `analyzer` is the exception: its constraint is
      widened instead of bumped (`^13.3.0` becomes `>=13.3.0 <15.0.0`), so older
-     analyzer versions stay allowed. A package is only released (changelog entry and
+     analyzer versions stay allowed. Once a raised lower bound makes such a range
+     equal to a caret constraint again (`>=14.0.0 <15.0.0`), it is collapsed back
+     to `^14.0.0`. A package is only released (changelog entry and
      patch bump) if an SDK constraint was raised or the upper bound of an entry under
      `dependencies` changed; otherwise its version and changelog stay untouched.
    - `application` — for repositories with a committed `pubspec.lock`. All minor and

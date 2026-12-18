@@ -42,7 +42,7 @@ class const PostUpgrade({
         .toList();
     final hasPubManager = pubUpgrades.isNotEmpty;
 
-    await _mergeWidenedConstraints(repoRoot, pubUpgrades);
+    await _normalizeConstraints(repoRoot, pubUpgrades);
 
     final pub = await pubFactory.create(repoRoot);
     final config = await pub.renovateConfig();
@@ -121,17 +121,20 @@ class const PostUpgrade({
         .fold(repoPath, (a, b) => path.isWithin(a, b) ? b : a);
   }
 
-  Future<void> _mergeWidenedConstraints(
+  Future<void> _normalizeConstraints(
     Directory repoRoot,
     List<RenovateUpgrade> pubUpgrades,
   ) async {
     for (final upgrade in pubUpgrades) {
-      final widened = upgrade.newValue;
-      if (widened == null || !widened.contains('||')) {
+      final newValue = upgrade.newValue;
+      if (newValue == null) {
+        continue;
+      }
+      final normalized = normalizeConstraint(newValue);
+      if (normalized == null) {
         continue;
       }
 
-      final merged = mergeWidenedConstraint(widened).toString();
       final pub = pubFactory.dart(
         Directory(path.join(repoRoot.path, path.dirname(upgrade.packageFile))),
       );
@@ -143,24 +146,66 @@ class const PostUpgrade({
             orElse: () => wrapAsYamlNode(null),
           );
           final versionPath = switch (dependency.value) {
-            final String version when version == widened => depKey,
-            {'version': final String version} when version == widened => [
+            final String version when version == newValue => depKey,
+            {'version': final String version} when version == newValue => [
               ...depKey,
               'version',
             ],
             _ => null,
           };
           if (versionPath != null) {
-            editor.update(versionPath, merged);
+            editor.update(versionPath, normalized);
             Github.logInfo(
-              'Merged widened constraint of ${upgrade.depName} in '
-              '${upgrade.packageFile}: $widened -> $merged',
+              'Normalized constraint of ${upgrade.depName} in '
+              '${upgrade.packageFile}: $newValue -> $normalized',
             );
           }
         }
       });
     }
   }
+
+  /// The pub compatible, simplest form of a [constraint] written by renovate,
+  /// or `null` if it does not need to be changed.
+  ///
+  /// Ranges widened by renovate are merged via [mergeWidenedConstraint]. Ranges
+  /// that are equivalent to a caret constraint are collapsed via
+  /// [collapseConstraint], e.g. after renovate raised the lower bound of a
+  /// widened range (`>=5.0.0 <6.0.0` becomes `^5.0.0`).
+  @visibleForTesting
+  static String? normalizeConstraint(String constraint) {
+    final isWidened = constraint.contains('||');
+    final VersionConstraint parsed;
+    if (isWidened) {
+      parsed = mergeWidenedConstraint(constraint);
+    } else {
+      try {
+        parsed = VersionConstraint.parse(constraint);
+      } on FormatException {
+        return null;
+      }
+    }
+
+    final collapsed = collapseConstraint(parsed);
+    if (!isWidened && identical(collapsed, parsed)) {
+      return null;
+    }
+
+    final normalized = collapsed.toString();
+    return normalized == constraint ? null : normalized;
+  }
+
+  /// Collapses a [constraint] into a caret constraint (`^1.2.0`) if it allows
+  /// exactly the same versions, or returns it unchanged otherwise.
+  @visibleForTesting
+  static VersionConstraint collapseConstraint(VersionConstraint constraint) =>
+      switch (constraint) {
+        Version() => constraint,
+        VersionRange(:final min?)
+            when constraint == VersionConstraint.compatibleWith(min) =>
+          VersionConstraint.compatibleWith(min),
+        _ => constraint,
+      };
 
   /// Merges a range widened by renovate (`^1.2.0 || ^2.0.0`), which pub does
   /// not support, into a single range covering all parts (`>=1.2.0 <3.0.0`).

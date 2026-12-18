@@ -407,21 +407,21 @@ void main() {
       test('are merged before resolving the workspace', () async {
         editedPubspec = '''
 dependencies:
-  path: ^1.8.0 || ^1.9.0
+  path: ^1.8.0 || ^2.0.0
 dev_dependencies:
   meta:
     hosted: https://pub.dev
-    version: ^1.15.0 || ^1.16.0
+    version: ^1.15.0 || ^2.0.0
 ''';
 
         await run(.library, [
-          widened('path', '^1.8.0', '^1.8.0 || ^1.9.0'),
-          widened('meta', '^1.15.0', '^1.15.0 || ^1.16.0'),
+          widened('path', '^1.8.0', '^1.8.0 || ^2.0.0'),
+          widened('meta', '^1.15.0', '^1.15.0 || ^2.0.0'),
         ]);
 
         check(editedPubspec)
-          ..contains('  path: ">=1.8.0 <2.0.0"\n')
-          ..contains('    version: ">=1.15.0 <2.0.0"\n');
+          ..contains('  path: ">=1.8.0 <3.0.0"\n')
+          ..contains('    version: ">=1.15.0 <3.0.0"\n');
         check(events.take(5)).deepEquals([
           'dart ${path.join(repoDir.path, 'packages', 'b')}',
           'edit: pubspecEdit',
@@ -435,14 +435,14 @@ dev_dependencies:
         editedPubspec = '''
 dependencies:
 dev_dependencies:
-  path: ^1.8.0 || ^1.9.0
+  path: ^1.8.0 || ^2.0.0
 ''';
 
-        await run(.library, [widened('path', '^1.8.0', '^1.8.0 || ^1.9.0')]);
+        await run(.library, [widened('path', '^1.8.0', '^1.8.0 || ^2.0.0')]);
 
         check(editedPubspec)
           ..contains('dependencies:\ndev_dependencies:\n')
-          ..contains('  path: ">=1.8.0 <2.0.0"\n');
+          ..contains('  path: ">=1.8.0 <3.0.0"\n');
       });
 
       test('leave other constraints untouched', () async {
@@ -458,6 +458,45 @@ dev_dependencies:
         await run(.library, const [pathUpgrade]);
 
         verifyNever(mockPubFactory.dart(any));
+      });
+    });
+
+    group('collapsible constraints', () {
+      RenovateUpgrade raised(String depName, String current, String next) =>
+          pathUpgrade.copyWith(
+            depName: depName,
+            currentValue: current,
+            newValue: next,
+          );
+
+      test('are collapsed to caret constraints', () async {
+        editedPubspec = '''
+dependencies:
+  build: ">=5.0.0 <6.0.0"
+dev_dependencies:
+  meta:
+    hosted: https://pub.dev
+    version: ">=0.5.1 <0.6.0"
+''';
+
+        await run(.library, [
+          raised('build', '>=4.0.11 <6.0.0', '>=5.0.0 <6.0.0'),
+          raised('meta', '>=0.4.0 <0.6.0', '>=0.5.1 <0.6.0'),
+        ]);
+
+        check(editedPubspec)
+          ..contains('  build: ^5.0.0\n')
+          ..contains('    version: ^0.5.1\n');
+      });
+
+      test('only collapse ranges equal to caret constraints', () async {
+        await run(.library, [
+          raised('analyzer', '>=13.3.0 <15.0.0', '>=14.0.0 <15.0.0'),
+          raised('build', '>=4.0.11 <6.0.0', '>=4.1.0 <6.0.0'),
+        ]);
+
+        // the analyzer range is collapsible, the build range is not
+        verify(mockPubFactory.dart(any)).called(1);
       });
     });
 
@@ -1098,6 +1137,28 @@ dev_dependencies:
         check(() => PostUpgrade.mergeWidenedConstraint('^1.0.0 || foo'))
             .throws<FormatException>();
       });
+    });
+
+    group('normalizeConstraint', () {
+      testData<(String, String?)>(
+        'normalizes constraints',
+        const [
+          ('>=5.0.0 <6.0.0', '^5.0.0'),
+          ('>=0.5.1 <0.6.0', '^0.5.1'),
+          ('^1.8.0 || ^2.0.0', '>=1.8.0 <3.0.0'),
+          ('^1.8.0 || ^1.9.0', '^1.8.0'),
+          ('>=1.2.0 <2.0.0 || ^1.5.0', '^1.2.0'),
+          ('^5.0.0', null),
+          ('>=4.0.11 <6.0.0', null),
+          ('>=5.0.0 <=6.0.0', null),
+          ('>=5.0.0', null),
+          ('5.0.0', null),
+          ('any', null),
+          ('foo', null),
+        ],
+        dataToString: (d) => '${d.$1} -> ${d.$2}',
+        (d) => check(PostUpgrade.normalizeConstraint(d.$1)).equals(d.$2),
+      );
     });
 
     group('changesUpperBound', () {
