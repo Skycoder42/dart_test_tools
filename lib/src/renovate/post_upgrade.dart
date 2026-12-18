@@ -256,6 +256,30 @@ class const PostUpgrade({
     return currentBound != newBound;
   }
 
+  /// Checks whether the lower bound of a constraint moved to another major
+  /// version between [currentValue] and [newValue], i.e. whether the support
+  /// for a major version was dropped (`>=4.0.11 <6.0.0` -> `>=5.0.0 <6.0.0`).
+  ///
+  /// For `0.x` versions, the minor version counts as major version, just like
+  /// pub does for caret constraints.
+  ///
+  /// Returns `true` whenever this cannot be decided reliably, e.g. for missing
+  /// or unparsable values.
+  @visibleForTesting
+  static bool changesLowerBoundMajor(String? currentValue, String? newValue) {
+    if (currentValue == null || newValue == null) {
+      return true;
+    }
+
+    final currentBound = _lowerBound(currentValue);
+    final newBound = _lowerBound(newValue);
+    if (currentBound == null || newBound == null) {
+      return true;
+    }
+
+    return _majorOf(currentBound.$1) != _majorOf(newBound.$1);
+  }
+
   /// The bump of a release for [pubUpgrades] and the levels of matched bump
   /// rules.
   ///
@@ -282,14 +306,44 @@ class const PostUpgrade({
         (upgrade) =>
             upgrade.isSdkUpgrade ||
             (!upgrade.isDevDependency &&
-                changesUpperBound(upgrade.currentValue, upgrade.newValue)),
+                (changesUpperBound(upgrade.currentValue, upgrade.newValue) ||
+                    changesLowerBoundMajor(
+                      upgrade.currentValue,
+                      upgrade.newValue,
+                    ))),
       );
+
+  static VersionConstraint _parse(String constraint) =>
+      constraint.contains('||')
+      ? mergeWidenedConstraint(constraint)
+      : VersionConstraint.parse(constraint);
+
+  /// The lower bound of [constraint], wrapped in a record to tell a constraint
+  /// without lower bound apart from one that cannot be parsed (`null`).
+  static (Version?,)? _lowerBound(String constraint) {
+    try {
+      return switch (_parse(constraint)) {
+        VersionRange(:final min) => (min,),
+        VersionUnion(:final ranges) => (ranges.first.min,),
+        _ => null,
+      };
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// The version that pub treats as major version of [version]: the first
+  /// non-zero of major, minor and patch version.
+  static (int, int, int)? _majorOf(Version? version) => switch (version) {
+    null => null,
+    Version(major: > 0) => (version.major, 0, 0),
+    Version(minor: > 0) => (0, version.minor, 0),
+    _ => (0, 0, version.patch),
+  };
 
   static (Version?, bool)? _upperBound(String constraint) {
     try {
-      final parsed = constraint.contains('||')
-          ? mergeWidenedConstraint(constraint)
-          : VersionConstraint.parse(constraint);
+      final parsed = _parse(constraint);
       return switch (parsed) {
         VersionRange(:final max, :final includeMax) => (max, includeMax),
         VersionUnion(:final ranges) => (

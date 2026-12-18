@@ -99,8 +99,10 @@ These steps also migrate a repository that used the former `auto-update.yml` wor
      analyzer versions stay allowed. Once a raised lower bound makes such a range
      equal to a caret constraint again (`>=14.0.0 <15.0.0`), it is collapsed back
      to `^14.0.0`. A package is only released (changelog entry and
-     patch bump) if an SDK constraint was raised or the upper bound of an entry under
-     `dependencies` changed; otherwise its version and changelog stay untouched.
+     patch bump) if an SDK constraint was raised or an entry under `dependencies`
+     changed its upper bound or dropped a major version with its lower bound
+     (`>=4.0.0 <6.0.0` becomes `>=5.0.0 <6.0.0`); otherwise its version and changelog
+     stay untouched.
    - `application` — for repositories with a committed `pubspec.lock`. All minor and
      patch updates in one pull request, plus a full `pub upgrade`. Majors (and minors of
      `0.x` dependencies) get one pull request per dependency, without approval. Every

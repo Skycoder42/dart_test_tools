@@ -590,6 +590,19 @@ dev_dependencies:
           check(ciderEvents())
               .deepEquals(release('b', .patch, ['Updated dependencies']));
         });
+
+        test('release dependencies that drop a major version', () async {
+          await run(.library, [
+            pathUpgrade.copyWith(
+              depType: 'dependencies',
+              currentValue: '>=1.8.0 <3.0.0',
+              newValue: '>=2.0.0 <3.0.0',
+            ),
+          ]);
+
+          check(ciderEvents())
+              .deepEquals(release('b', .patch, ['Updated dependencies']));
+        });
       });
 
       testData<PostUpgradeMode>(
@@ -1196,6 +1209,46 @@ dev_dependencies:
       );
     });
 
+    group('changesLowerBoundMajor', () {
+      String describe((String?, String?) d) => '${d.$1} -> ${d.$2}';
+
+      testData<(String?, String?)>(
+        'keeps the major version',
+        const [
+          ('^1.3.3', '^1.4.0'),
+          ('^1.2.0', '^2.0.0 || ^1.5.0'),
+          ('>=1.0.0 <3.0.0', '>=1.9.0 <3.0.0'),
+          ('^0.5.0', '>=0.5.1 <0.7.0'),
+          ('^0.0.3', '^0.0.3'),
+          ('<2.0.0', 'any'),
+        ],
+        dataToString: describe,
+        (d) => check(PostUpgrade.changesLowerBoundMajor(d.$1, d.$2)).isFalse,
+      );
+
+      testData<(String?, String?)>(
+        'changes the major version',
+        const [
+          ('>=4.0.11 <6.0.0', '>=5.0.0 <6.0.0'),
+          ('>=4.0.11 <6.0.0', '^5.0.0'),
+          ('^13.3.0 || ^14.0.0', '^14.0.0'),
+          ('>=0.4.0 <0.6.0', '>=0.5.1 <0.6.0'),
+          ('^0.0.3', '^0.0.4'),
+          ('any', '>=1.0.0'),
+          ('>=1.0.0', 'any'),
+        ],
+        dataToString: describe,
+        (d) => check(PostUpgrade.changesLowerBoundMajor(d.$1, d.$2)).isTrue,
+      );
+
+      testData<(String?, String?)>(
+        'assumes a changed major version for missing or unparsable values',
+        const [(null, '^1.0.0'), ('^1.0.0', null), ('main', 'v2')],
+        dataToString: describe,
+        (d) => check(PostUpgrade.changesLowerBoundMajor(d.$1, d.$2)).isTrue,
+      );
+    });
+
     group('requiresVersionBump', () {
       RenovateUpgrade dep(String? depType, String current, String next) =>
           RenovateUpgrade(
@@ -1243,10 +1296,19 @@ dev_dependencies:
         ).isTrue;
       });
 
+      test('is true for dependencies that drop a major version', () {
+        check(
+          PostUpgrade.requiresVersionBump([
+            dep('dependencies', '>=4.0.11 <6.0.0', '>=5.0.0 <6.0.0'),
+          ]),
+        ).isTrue;
+      });
+
       test('ignores dev dependencies', () {
         check(
           PostUpgrade.requiresVersionBump([
             dep('dev_dependencies', '^1.2.0', '^2.0.0'),
+            dep('dev_dependencies', '>=4.0.11 <6.0.0', '>=5.0.0 <6.0.0'),
           ]),
         ).isFalse;
       });

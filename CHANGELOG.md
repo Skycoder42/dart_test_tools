@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - renovate-post-upgrade collapses version ranges that became equal to a caret constraint (e.g. after the lower bound of a widened range was raised) back to the caret syntax
 
+### Fixed
+- Renovate post-upgrade: library mode now also releases a package if a dependency drops the support of a major version by raising its lower bound (e.g. from 4.0.11 to 5.0.0 with an unchanged upper bound)
+
 ## [8.4.2] - 2026-12-06
 ### Changed
 - The renovate finish job now also checks the merge status of the pull request before merging
