@@ -23,24 +23,24 @@ version: "${{ kit.args.flutterVersion }}"
 
 args:
   flutterVersion:
-    default: "3.50.1"
+    default: "3.50.3"
     pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
     description: Flutter stable release to install
     buildArg: FLUTTER_VERSION
   dartVersion:
     # Must be the Dart SDK the Flutter release ships with - the build checks
     # it against Flutter's release index and fails on a mismatch.
-    default: "3.14.0"
+    default: "3.14.3"
     pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
     description: Dart SDK version bundled with that Flutter release
     buildArg: DART_VERSION
   dartSkillsRef:
-    default: 20cd17cd8ffb1e4502dbc9facd5bc91f5800aac4
+    default: f8b0bb938461e87c0fd0bd440f9777b7febc6c76
     pattern: "^[0-9a-f]{40}$"
     description: Commit of github.com/dart-lang/skills to bundle the dart-* skills from
     buildArg: DART_SKILLS_REF
   flutterSkillsRef:
-    default: ff6d472ee66dbed566c4500edee460c94fde0a02
+    default: e5558ea6eab37fb384e5a562633f1acd0da1fb25
     pattern: "^[0-9a-f]{40}$"
     description: Commit of github.com/flutter/agent-plugins to bundle the flutter-* skills from
     buildArg: FLUTTER_SKILLS_REF
