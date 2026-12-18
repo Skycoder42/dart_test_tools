@@ -138,7 +138,7 @@ Future<void> _updateDartVersion(YamlEditor editor) async {
     'args',
     'dartVersion',
     'default',
-  ], YamlScalar.wrap(dartVersion, style: .DOUBLE_QUOTED));
+  ], YamlScalar.wrap(dartVersion.toString(), style: .DOUBLE_QUOTED));
 }
 
 Stream<String> _discoverSkills(String dartRef, String flutterRef) async* {
