@@ -6,6 +6,7 @@ import '../api/step_builder.dart';
 import '../inputs.dart';
 import 'coverage_collector_builder.dart';
 import 'project_setup_builder.dart';
+import 'test_concurrency_builder.dart';
 
 base mixin UnitTestConfig
     on JobConfig, ProjectSetupConfig, CoverageCollectorConfig {
@@ -37,6 +38,7 @@ class const UnitTestBuilder({
   @override
   Iterable<Step> build() => [
     ...ProjectSetupBuilder(config: config).build(),
+    ...const TestConcurrencyBuilder().build(),
     Step.run(
       name: 'Run unit tests',
       run:

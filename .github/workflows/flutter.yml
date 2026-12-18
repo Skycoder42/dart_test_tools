@@ -321,6 +321,16 @@ jobs:
         if: (needs.analyze.outputs.platforms == '[]' || contains(fromJSON(needs.analyze.outputs.platforms), matrix.platform)) && inputs.buildRunner
         run: flutter pub run build_runner build ${{ inputs.buildRunnerArgs }}
         working-directory: ${{ inputs.workingDirectory }}
+      - name: Configure test concurrency
+        if: (needs.analyze.outputs.platforms == '[]' || contains(fromJSON(needs.analyze.outputs.platforms), matrix.platform))
+        run: |
+          set -euo pipefail
+          cpuCount=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu)
+          configPath="$RUNNER_TEMP/dart_test_tools_global_test_config.yaml"
+          echo "concurrency: $cpuCount" > "$configPath"
+          echo "DART_TEST_CONFIG=$configPath" >> "$GITHUB_ENV"
+          echo "::debug::Default test concurrency set to $cpuCount"
+        shell: bash
       - name: Run unit tests
         if: (needs.analyze.outputs.platforms == '[]' || contains(fromJSON(needs.analyze.outputs.platforms), matrix.platform))
         run: flutter test ${{ matrix.dartTestArgs }} ${{ matrix.coverageArgs }} --reporter github ${{ inputs.unitTestPaths }} || [ $? = 79 ]

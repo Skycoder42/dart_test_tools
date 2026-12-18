@@ -7,6 +7,7 @@ import '../../common/inputs.dart';
 import '../../common/secrets.dart';
 import '../../common/steps/cache_builder.dart';
 import '../../common/steps/project_setup_builder.dart';
+import '../../common/steps/test_concurrency_builder.dart';
 import '../../types/expression.dart';
 import '../../types/id.dart';
 import '../../types/step.dart';
@@ -70,6 +71,7 @@ class const DartIntegrationTestBuilder({
       workingDirectory: config.workingDirectory.toString(),
       env: CacheBuilder.createEnv(testSetupCacheStepId),
     ),
+    ...const TestConcurrencyBuilder().build(),
     Step.run(
       name: 'Run integration tests',
       run:
