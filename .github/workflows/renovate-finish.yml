@@ -112,6 +112,32 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           MERGE_METHOD: ${{ inputs.mergeMethod }}
         run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --"$MERGE_METHOD" --delete-branch --match-head-commit "$HEAD_SHA"
+      - id: branch
+        name: Check branch deletion
+        if: steps.check.outputs.succeeded == 'true' && steps.merge.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |-
+          set -uo pipefail
+          reason=
+          gh_error=$(mktemp)
+          # git/ref (singular) only matches the exact ref, never a prefix of it
+          if sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" --jq .object.sha 2> "$gh_error"); then
+            deleted=false
+            reason="The branch $BRANCH still exists (at $sha) after the merge"
+          elif grep -q 'HTTP 404' "$gh_error"; then
+            deleted=true
+          else
+            deleted=false
+            reason="Could not verify that the branch $BRANCH was deleted: $(tr '\n' ' ' < "$gh_error")"
+          fi
+          rm -f "$gh_error"
+          if [ "$deleted" = false ]; then
+            echo "::warning::$reason"
+          fi
+          echo "deleted=$deleted" >> $GITHUB_OUTPUT
+          echo "reason=$reason" >> $GITHUB_OUTPUT
       - name: Dispatch workflows on the default branch
         if: steps.check.outputs.succeeded == 'true' && steps.merge.outcome == 'success'
         env:
@@ -143,13 +169,14 @@ jobs:
           done
           [ "$failed" = false ]
       - name: Notify reviewer
-        if: always() && (steps.check.outputs.succeeded != 'true' || steps.status.outputs.ready != 'true' || steps.merge.outcome == 'failure')
+        if: always() && (steps.check.outputs.succeeded != 'true' || steps.status.outputs.ready != 'true' || steps.merge.outcome == 'failure' || steps.branch.outputs.deleted == 'false')
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           CHECK_REASONS: ${{ steps.check.outputs.reasons }}
           STATUS_REASONS: ${{ steps.status.outputs.reasons }}
           MERGE_OUTCOME: ${{ steps.merge.outcome }}
+          BRANCH_REASON: ${{ steps.branch.outputs.reason }}
           REVIEWER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
@@ -158,7 +185,7 @@ jobs:
             if [ -n "$reason" ]; then
               reasons+=("$reason")
             fi
-          done <<< "$CHECK_REASONS"$'\n'"$STATUS_REASONS"
+          done <<< "$CHECK_REASONS"$'\n'"$STATUS_REASONS"$'\n'"$BRANCH_REASON"
           if [ "$MERGE_OUTCOME" = failure ]; then
             reasons+=("Merging the pull request failed")
           fi

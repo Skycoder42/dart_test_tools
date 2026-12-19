@@ -22,6 +22,9 @@ class const RenovateFinishBuilder({required final RenovateFinishConfig config})
   static final _readyOutput = _statusStepId.output('ready');
   static final _statusReasonsOutput = _statusStepId.output('reasons');
   static const _mergeStepId = StepId('merge');
+  static const _branchStepId = StepId('branch');
+  static final _branchDeletedOutput = _branchStepId.output('deleted');
+  static final _branchReasonOutput = _branchStepId.output('reason');
 
   static const _pullRequest = Expression('github.event.pull_request');
   static final _mergeOutcome = Expression('steps.$_mergeStepId.outcome');
@@ -33,6 +36,9 @@ class const RenovateFinishBuilder({required final RenovateFinishConfig config})
   };
   static final _headShaEnv = {
     'HEAD_SHA': _pullRequest.property('head').property('sha').toString(),
+  };
+  static final _branchEnv = {
+    'BRANCH': _pullRequest.property('head').property('ref').toString(),
   };
 
   @override
@@ -154,6 +160,40 @@ fi
           r'--delete-branch --match-head-commit "$HEAD_SHA"',
     );
 
+    // gh pr merge treats every 422 of the branch deletion as "already
+    // deleted" and prints nothing without a terminal, so a deletion forbidden
+    // by e.g. a branch ruleset goes unnoticed. A surviving branch is reused by
+    // Renovate for its next pull request, so it is verified here. This never
+    // fails the job - the reviewer is notified instead.
+    yield Step.run(
+      id: _branchStepId,
+      name: 'Check branch deletion',
+      ifExpression: succeeded & _mergeOutcome.eq(const .literal('success')),
+      env: Env({'GH_TOKEN': Github.token.toString(), ..._branchEnv}),
+      run:
+          r'''
+set -uo pipefail
+reason=
+gh_error=$(mktemp)
+# git/ref (singular) only matches the exact ref, never a prefix of it
+if sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" --jq .object.sha 2> "$gh_error"); then
+  deleted=false
+  reason="The branch $BRANCH still exists (at $sha) after the merge"
+elif grep -q 'HTTP 404' "$gh_error"; then
+  deleted=true
+else
+  deleted=false
+  reason="Could not verify that the branch $BRANCH was deleted: $(tr '\n' ' ' < "$gh_error")"
+fi
+rm -f "$gh_error"
+if [ "$deleted" = false ]; then
+  echo "::warning::$reason"
+fi
+'''
+          '${_branchDeletedOutput.bashSetter(r'$deleted')}\n'
+          '${_branchReasonOutput.bashSetter(r'$reason')}',
+    );
+
     // A merge done with GITHUB_TOKEN triggers no push workflow, but
     // workflow_dispatch is allowed - this starts the release chain.
     // Every listed workflow is dispatched, even if an earlier one failed.
@@ -202,13 +242,15 @@ done
           Functions.always &
           (_succeededOutput.expression.ne(const .literal('true')) |
                   _readyOutput.expression.ne(const .literal('true')) |
-                  mergeFailed)
+                  mergeFailed |
+                  _branchDeletedOutput.expression.eq(const .literal('false')))
               .parenthesized,
       env: Env({
         ..._ghEnv,
         'CHECK_REASONS': _checkReasonsOutput.expression.toString(),
         'STATUS_REASONS': _statusReasonsOutput.expression.toString(),
         'MERGE_OUTCOME': _mergeOutcome.toString(),
+        'BRANCH_REASON': _branchReasonOutput.expression.toString(),
         'REVIEWER': Github.repositoryOwner.toString(),
       }),
       run: r'''
@@ -218,7 +260,7 @@ while IFS= read -r reason; do
   if [ -n "$reason" ]; then
     reasons+=("$reason")
   fi
-done <<< "$CHECK_REASONS"$'\n'"$STATUS_REASONS"
+done <<< "$CHECK_REASONS"$'\n'"$STATUS_REASONS"$'\n'"$BRANCH_REASON"
 if [ "$MERGE_OUTCOME" = failure ]; then
   reasons+=("Merging the pull request failed")
 fi
