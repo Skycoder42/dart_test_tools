@@ -5,6 +5,11 @@
 - Use the `dart` MCP server for Dart tasks instead of shelling out to the `dart` CLI.
   In particular, use `mcp__dart__analyze_files` for analysis rather than `dart analyze`.
 
+## Git
+
+- Commit on the currently checked out branch (usually `main`). Never create or
+  switch branches on your own, only when explicitly requested.
+
 ## Changelog and versioning
 
 - Changelog entries and version bumps MUST always be done via `bin/cider.dart`
