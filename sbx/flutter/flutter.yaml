@@ -40,7 +40,7 @@ args:
     description: Commit of github.com/dart-lang/skills to bundle the dart-* skills from
     buildArg: DART_SKILLS_REF
   flutterSkillsRef:
-    default: e5558ea6eab37fb384e5a562633f1acd0da1fb25
+    default: 4525385100af3536abbe04230bcf2fea265ae56d
     pattern: "^[0-9a-f]{40}$"
     description: Commit of github.com/flutter/agent-plugins to bundle the flutter-* skills from
     buildArg: FLUTTER_SKILLS_REF
