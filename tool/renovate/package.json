@@ -9,7 +9,7 @@
     "lint-lockfile": "lockfile-lint"
   },
   "dependencies": {
-    "renovate": "^45.41.4"
+    "renovate": "^45.49.6"
   },
   "devDependencies": {
     "lockfile-lint": "^5.1.1"
