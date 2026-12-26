@@ -13,11 +13,11 @@ class const ExportXmlChangelog() {
     final XmlDocument document;
     if (isMetadataXml) {
       document = XmlDocument.parse(await outFile.readAsString());
-      final builder = XmlBuilder();
+      final builder = XmlNodeBuilder();
       _buildReleases(builder, changelog);
       document.getElement('component')!.children.add(builder.buildFragment());
     } else {
-      final builder = XmlBuilder()
+      final builder = XmlNodeBuilder()
         ..processing('xml', 'version="1.0" encoding="UTF-8"');
       _buildReleases(builder, changelog);
       document = builder.buildDocument();
@@ -25,7 +25,7 @@ class const ExportXmlChangelog() {
     await outFile.writeAsString(document.toXmlString(pretty: true));
   }
 
-  void _buildReleases(XmlBuilder builder, Changelog changelog) {
+  void _buildReleases(XmlNodeBuilder builder, Changelog changelog) {
     builder.element(
       'releases',
       nest: () {
@@ -36,7 +36,7 @@ class const ExportXmlChangelog() {
     );
   }
 
-  void _buildRelease(XmlBuilder builder, Release release) {
+  void _buildRelease(XmlNodeBuilder builder, Release release) {
     builder.element(
       'release',
       nest: () {
@@ -64,7 +64,7 @@ class const ExportXmlChangelog() {
     );
   }
 
-  void _buildDescription(XmlBuilder builder, Iterable<Change> allChanges) {
+  void _buildDescription(XmlNodeBuilder builder, Iterable<Change> allChanges) {
     final changeMap = allChanges.groupListsBy((element) => element.type);
     for (final MapEntry(key: type, value: changes) in changeMap.entries) {
       builder
