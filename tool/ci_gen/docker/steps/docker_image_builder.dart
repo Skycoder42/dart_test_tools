@@ -53,8 +53,7 @@ fi
 
 image_versions+=( ${config.extraTags} )
 
-${_generateTagsOutput.bashSetterMultiLine('''printf '${config.imageName}:%s\\n' "\${image_versions[@]}"''', isCommand: true)}
-''',
+${_generateTagsOutput.bashSetterMultiLine('''printf '${config.imageName}:%s\\n' "\${image_versions[@]}"''', isCommand: true)}''',
     ),
     Step.uses(
       name: 'Login to Docker Hub',

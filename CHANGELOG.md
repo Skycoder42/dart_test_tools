@@ -4,9 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [8.4.4] - 2026-12-26
 ### Added
 - renovate-finish workflow: checks after the merge whether the branch of the pull request was really deleted (gh pr merge silently ignores a deletion forbidden e.g. by a branch ruleset) and notifies the reviewer on the pull request if it still exists
+
+### Changed
+- Updated dependencies
 
 ## [8.4.3] - 2026-12-18
 ### Added
@@ -689,7 +692,7 @@ have been added:
 ### Added
 - Initial release
 
-[Unreleased]: https://github.com/Skycoder42/dart_test_tools/compare/v8.4.3...vHEAD
+[8.4.4]: https://github.com/Skycoder42/dart_test_tools/compare/v8.4.3...v8.4.4
 [8.4.3]: https://github.com/Skycoder42/dart_test_tools/compare/v8.4.2...v8.4.3
 [8.4.2]: https://github.com/Skycoder42/dart_test_tools/compare/v8.4.1...v8.4.2
 [8.4.1]: https://github.com/Skycoder42/dart_test_tools/compare/v8.4.0+1...v8.4.1

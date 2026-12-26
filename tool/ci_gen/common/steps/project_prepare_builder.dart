@@ -65,12 +65,12 @@ fi
             : _onlyIfFlutter,
         run:
             '''
-          set -eo pipefail
-          if [ -f l10n.yaml ]; then
-            ${generateOutput.bashSetter('true')}
-          else
-            ${generateOutput.bashSetter('false')}
-          fi
+set -eo pipefail
+if [ -f l10n.yaml ]; then
+  ${generateOutput.bashSetter('true')}
+else
+  ${generateOutput.bashSetter('false')}
+fi
 ''',
         workingDirectory: config.workingDirectory.toString(),
         shell: 'bash',
