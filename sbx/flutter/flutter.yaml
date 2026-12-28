@@ -23,14 +23,14 @@ version: "${{ kit.args.flutterVersion }}"
 
 args:
   flutterVersion:
-    default: "3.50.3"
+    default: "3.50.4"
     pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
     description: Flutter stable release to install
     buildArg: FLUTTER_VERSION
   dartVersion:
     # Must be the Dart SDK the Flutter release ships with - the build checks
     # it against Flutter's release index and fails on a mismatch.
-    default: "3.14.3"
+    default: "3.14.4"
     pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
     description: Dart SDK version bundled with that Flutter release
     buildArg: DART_VERSION
