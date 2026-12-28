@@ -9,10 +9,10 @@
     "lint-lockfile": "lockfile-lint"
   },
   "dependencies": {
-    "renovate": "^45.49.6"
+    "renovate": "^45.52.0"
   },
   "devDependencies": {
-    "lockfile-lint": "^5.1.1"
+    "lockfile-lint": "^5.1.2"
   },
   "lockfile-lint": {
     "path": "package-lock.json",
